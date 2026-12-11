@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% set active_page = 'security' %}
+{% block title %}Шифрование и вход{% endblock %}
+{% block heading %}Шифрование и вход{% endblock %}
+{% block subheading %}Ключи шифрования персональных данных, попытки входа, блокировки{% endblock %}
+{% block content %}
+<div class="grid g2">
+  <div class="card">
+    <h2>Ключи шифрования (AES-256, pgcrypto)</h2>
+    <table>
+      <thead><tr><th>Ключ</th><th>Создан</th><th>Выведен</th><th>Статус</th><th class="num">Записей</th></tr></thead>
+      <tbody>
+      {% for k in keys %}
+        <tr><td class="mono">#{{ k.key_id }}</td><td class="nowrap">{{ k.created_at|dt }}</td><td class="nowrap">{{ k.retired_at|dt }}</td>
+            <td>{% if k.is_active %}<span class="badge ok">активный</span>{% else %}<span class="badge grey">выведен</span>{% endif %}</td>
+            <td class="num">{{ k.encrypted_records }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted">Значения ключей хранятся в закрытой схеме <span class="mono">security</span> и в панель не передаются.</p>
+    <form method="post" action="{{ url_for('security_rotate') }}"
+          data-confirm="Сгенерировать новый ключ и перешифровать все ФИО и телефоны? Операция выполняется одной транзакцией.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn primary" type="submit">🔄 Ротация ключа</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Политика паролей и входа</h2>
+    <ul>
+      <li>хранение — только bcrypt-хеш (стоимость 10), открытый пароль в БД не попадает даже при прямом INSERT;</li>
+      <li>длина не менее 8 символов, обязательны буквы и цифры, пароль не совпадает с логином;</li>
+      <li>5 неудачных попыток подряд — блокировка входа на 15 минут;</li>
+      <li>сообщение об ошибке не раскрывает, существует ли email;</li>
+      <li>все входы, отказы и просмотры персональных данных — в журнале аудита.</li>
+    </ul>
+    <h3>Заблокированы после подбора пароля</h3>
+    {% for u in locked %}
+      <p><a href="{{ url_for('user_detail', user_id=u.id) }}">{{ u.full_name }}</a> — до {{ u.locked_until|dt }}</p>
+    {% else %}<p class="muted">Нет</p>{% endfor %}
+  </div>
+</div>
+<div class="grid g2">
+  <div class="card">
+    <h2>Последние попытки входа</h2>
+    <table>
+      <thead><tr><th>Время</th><th>Пользователь</th><th>Результат</th><th>IP</th></tr></thead>
+      <tbody>
+      {% for a in logins %}
+        <tr><td class="nowrap">{{ a.changed_at|dt }}</td><td>{{ a.user_name or '—' }}</td>
+            <td><span class="badge {{ 'ok' if a.action == 'LOGIN_OK' else 'crit' }}">{{ a.action }}</span></td>
+            <td class="mono">{{ a.client_addr or 'local' }}</td></tr>
+      {% else %}<tr><td colspan="4" class="muted">Нет данных</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Просмотры персональных данных</h2>
+    <table>
+      <thead><tr><th>Время</th><th>Кто смотрел</th><th>Что</th><th>Чьи данные</th></tr></thead>
+      <tbody>
+      {% for a in decrypts %}
+        <tr><td class="nowrap">{{ a.changed_at|dt }}</td><td>{{ a.user_name }}</td>
+            <td>{{ {'DECRYPT_PHONE': 'телефон', 'DECRYPT_FULL_NAME': 'ФИО', 'DECRYPT_PII': 'ФИО и телефон (список)'}.get(a.action, a.action) }}</td>
+            <td><a href="{{ url_for('user_detail', user_id=a.entity_id) }}">пользователь #{{ a.entity_id }}</a></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">Нет данных</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% set active_page = 'backups' %}
+{% block title %}Резервные копии{% endblock %}
+{% block heading %}Резервные копии{% endblock %}
+{% block subheading %}Создание копий, проверка восстановления, журнал резервного копирования{% endblock %}
+{% block content %}
+<div class="grid g2">
+  <div class="card stack">
+    <h2>Создать резервную копию</h2>
+    <p>Полная логическая копия базы <span class="mono">{{ svc.database or cfg.DB_NAME }}</span> утилитой <span class="mono">pg_dump</span> (custom-формат, сжатие). Копию создаёт отдельный <b>микросервис резервного копирования</b> под служебной ролью <span class="mono">{{ svc.db_user or 'os_backup' }}</span> — только чтение данных; панель обращается к нему по REST API.</p>
+    <form method="post" action="{{ url_for('backup_create') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn primary" type="submit" {{ 'disabled' if svc.status != 'ok' }}>💾 Создать копию сейчас</button>
+    </form>
+    <p class="muted">Сервис: <span class="mono">{{ cfg.BACKUP_SERVICE_URL }}</span> —
+      {% if svc.status == 'ok' %}<span class="badge ok">работает</span>
+      {% elif svc.status == 'degraded' %}<span class="badge warn">нет связи с БД или pg_dump</span>
+      {% else %}<span class="badge crit">недоступен</span>{% endif %}
+      {% if svc.backup_dir %}<br>Папка копий: <span class="mono">{{ svc.backup_dir }}</span>{% endif %}</p>
+  </div>
+  <div class="card">
+    <h2>Политика резервного копирования</h2>
+    <ul>
+      <li>ежедневно в 02:00 — <span class="mono">backup.ps1</span> (планировщик заданий Windows);</li>
+      <li>хранение 14 суток, старые копии удаляются автоматически;</li>
+      <li>к каждой копии — контрольная сумма SHA-256;</li>
+      <li>еженедельно — проверка восстановления в отдельную БД;</li>
+      <li>восстановление рабочей БД выполняет DBA вручную (<span class="mono">restore.ps1 -Force</span>) — из панели оно намеренно недоступно.</li>
+    </ul>
+  </div>
+</div>
+
+{% if check %}
+<div class="card">
+  <h2>Результат проверки восстановления: {{ check.name }}</h2>
+  {% if check.ok %}<p><span class="badge ok">успешно</span> копия развёрнута в отдельной БД, данные сверены, проверочная БД удалена.</p>
+  {% else %}<p><span class="badge crit">ошибка</span></p><pre class="block">{{ check.error }}</pre>{% endif %}
+  {% if check.rows %}
+  <table>
+    <thead><tr><th>Таблица</th><th class="num">В рабочей БД</th><th class="num">В копии</th><th></th></tr></thead>
+    <tbody>
+    {% for r in check.rows %}
+      <tr><td class="mono">{{ r.table }}</td><td class="num">{{ r.source }}</td><td class="num">{{ r.restored }}</td>
+          <td>{% if r.source == r.restored %}<span class="badge ok">совпадает</span>{% else %}<span class="badge warn">изменения после копии</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Файлы копий</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Файл</th><th class="num">Размер</th><th>Создан</th><th></th></tr></thead>
+    <tbody>
+    {% for f in files %}
+      <tr><td class="mono">{{ f.name }}</td><td class="num">{{ f.size|size }}</td><td class="nowrap">{{ f.mtime|dt }}</td>
+        <td class="right nowrap">
+          <a class="btn small" href="{{ url_for('backup_download', name=f.name) }}">⬇ Скачать</a>
+          <form class="inline" method="post" action="{{ url_for('backup_check') }}"
+                data-confirm="Развернуть копию в проверочную БД и сверить данные? Это может занять время.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="name" value="{{ f.name }}">
+            <button class="btn small" type="submit">✔ Проверить восстановление</button>
+          </form>
+        </td></tr>
+    {% else %}
+      <tr><td colspan="4" class="muted">Копий пока нет</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Журнал резервного копирования (backup_history)</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>№</th><th>Тип</th><th>Файл</th><th class="num">Размер</th><th>Статус</th><th>Начало</th><th>Окончание</th><th>Кто</th><th>SHA-256</th><th>Комментарий</th></tr></thead>
+    <tbody>
+    {% for h in history %}
+      <tr><td class="muted">{{ h.id }}</td>
+        <td>{{ 'копия' if h.kind == 'backup' else 'проверка' }}</td>
+        <td class="mono">{{ h.file_name }}</td><td class="num">{{ h.file_size|size }}</td>
+        <td><span class="badge {{ 'ok' if h.status == 'success' else 'crit' }}">{{ h.status }}</span></td>
+        <td class="nowrap">{{ h.started_at|dt }}</td><td class="nowrap">{{ h.finished_at|dt }}</td>
+        <td>{{ h.author or 'планировщик' }}</td>
+        <td class="mono">{{ (h.checksum or '')[:12] }}{{ '…' if h.checksum }}</td>
+        <td class="muted">{{ h.comment or '' }}</td></tr>
+    {% else %}
+      <tr><td colspan="10" class="muted">Записей нет</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+# Демонстрационный стенд «всё в одном контейнере» для Render (бесплатный тариф).
+# Сборка: docker build -f deploy/Dockerfile.render -t online-school:render .
+# Запуск: docker run --rm -p 10000:10000 online-school:render  ->  http://127.0.0.1:10000/
+FROM postgres:17-bookworm
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 python3-venv ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m venv /opt/school-python \
+    && useradd --uid 10001 --create-home school \
+    && install -d -o school -g school /var/lib/school
+
+ENV PATH="/opt/school-python/bin:/usr/lib/postgresql/17/bin:$PATH" \
+    PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 MPLCONFIGDIR=/tmp/school-mpl \
+    PORT=10000
+WORKDIR /school
+COPY requirements-ci.txt ./
+RUN pip install --no-cache-dir -r requirements-ci.txt
+COPY . ./
+USER school
+# схема, все SQL-скрипты недель 5–8 и демонстрационные данные загружаются при сборке образа
+RUN python deploy/render.py build
+EXPOSE 10000
+ENTRYPOINT []
+CMD ["python", "deploy/render.py", "run"]

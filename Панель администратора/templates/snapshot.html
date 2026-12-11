@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% set active_page = 'archive' %}
+{% block title %}Снимок плана{% endblock %}
+{% block heading %}Снимок учебного плана «{{ snap.title }}»{% endblock %}
+{% block subheading %}<a href="{{ url_for('archive') }}">← к архиву</a> · архивирован {{ snap.archived_at|dt }}{% endblock %}
+{% block content %}
+<div class="card">
+  {% for c in snap.snapshot.courses %}
+    <h3>{{ c.title }} <span class="badge grey">{{ c.status }}</span> <span class="muted">зачислений: {{ c.enrollments }}</span></h3>
+    <table>
+      <thead><tr><th>Урок</th><th>Статус</th><th>Дата</th></tr></thead>
+      <tbody>
+      {% for l in c.lessons %}<tr><td>{{ l.title }}</td><td>{{ l.status }}</td><td>{{ (l.scheduled_at or '')[:16] }}</td></tr>
+      {% else %}<tr><td colspan="3" class="muted">Уроков нет</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">В плане не было курсов.</p>
+  {% endfor %}
+  <details><summary>Исходный JSON снимка</summary><pre class="block">{{ snap.snapshot|pretty }}</pre></details>
+</div>
+{% endblock %}

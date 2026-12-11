@@ -1,0 +1,68 @@
+@startuml
+title Программные классы платформы
+skinparam classAttributeIconSize 0
+package "Ядро REST API" {
+  class "core_api.Config" as CoreConfig {
+    +dsn(role)
+  }
+  class "core_api.JSONProvider" as JSONProvider
+  class "core_api.ApiError" as CoreError
+  class "core_api" as Core <<module>> {
+    +api(method, path, summary, roles)
+    +db()
+    +issue_token(uid, role)
+    +backup_health()
+  }
+}
+package "Панель" {
+  class "config.Config" as PanelConfig {
+    +dsn()
+  }
+  class "app" as Panel <<module>> {
+    +db()
+    +csrf_token()
+    +backup_check()
+  }
+  class "backup_client" as Client <<module>> {
+    +create_backup(cfg, actor)
+    +restore_check(cfg, name, actor)
+    +open_download(cfg, name)
+  }
+  class "backup_client.BackupError" as ClientError
+}
+package "Сервис копий" {
+  class "backup_api.Config" as BackupConfig {
+    +dsn()
+  }
+  class "backup_api.ApiError" as BackupError
+  class "backup_api" as Backup <<module>> {
+    +health()
+    +create_backup()
+    +restore_check(name)
+  }
+  class "backup_core" as Tools <<module>> {
+    +create_backup(cfg)
+    +restore_check(cfg, name)
+    +sha256(path)
+  }
+}
+class "launcher" as Launcher <<module>> {
+  +collect_sql()
+  +build_database(cfg, manifest)
+  +start_services(cfg)
+}
+Core --> CoreConfig
+Core ..> JSONProvider
+Core ..> CoreError
+Panel --> PanelConfig
+Panel --> Client
+Client ..> ClientError
+Client ..> Backup : HTTP
+Core ..> Backup : HTTP
+Backup --> BackupConfig
+Backup ..> BackupError
+Backup --> Tools
+Launcher ..> Core
+Launcher ..> Panel
+Launcher ..> Backup
+@enduml

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% set active_page = 'account' %}
+{% block title %}Мой профиль{% endblock %}
+{% block heading %}Мой профиль{% endblock %}
+{% block content %}
+<div class="grid g2">
+  <div class="card">
+    <h2>Учётная запись</h2>
+    <dl class="dl">
+      <dt>ФИО</dt><dd>{{ me.full_name }}</dd>
+      <dt>Email</dt><dd>{{ me.email }}</dd>
+      <dt>Роли</dt><dd>{% for r in me.roles %}<span class="badge">{{ ROLE_NAMES.get(r, r) }}</span>{% endfor %}</dd>
+      <dt>Последний вход</dt><dd>{{ me.last_login_at|dt }}</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>Смена пароля</h2>
+    <form method="post" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="old">Текущий пароль</label><input type="password" id="old" name="old_password" required></div>
+      <div class="field"><label for="new1">Новый пароль</label><input type="password" id="new1" name="new_password" required></div>
+      <div class="field"><label for="new2">Повтор нового пароля</label><input type="password" id="new2" name="new_password2" required></div>
+      <button class="btn primary" type="submit">Изменить пароль</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

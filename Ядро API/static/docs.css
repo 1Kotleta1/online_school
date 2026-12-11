@@ -1,0 +1,10 @@
+.docs { max-width: 1100px; margin: 0 auto; padding: 24px 20px 48px; }
+.docs-head { margin-bottom: 16px; }
+.docs ol { padding-left: 20px; margin: 0; }
+.docs ol li + li { margin-top: 6px; }
+.method { display: inline-block; min-width: 56px; text-align: center; font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 6px; }
+.m-get { background: var(--ok-soft); color: var(--ok); }
+.m-post { background: var(--accent-soft); color: var(--accent); }
+.m-put, .m-patch { background: var(--warn-soft); color: var(--warn); }
+.m-delete { background: var(--crit-soft); color: var(--crit); }
+.ep-body { font-family: var(--mono); font-size: 12px; color: var(--muted); }

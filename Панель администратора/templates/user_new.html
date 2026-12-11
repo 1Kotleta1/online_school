@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% set active_page = 'users' %}
+{% block title %}Новый пользователь{% endblock %}
+{% block heading %}Новый пользователь{% endblock %}
+{% block subheading %}<a href="{{ url_for('users') }}">← к списку пользователей</a>{% endblock %}
+{% block content %}
+<div class="grid g2">
+  <div class="card">
+    <form method="post" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="full_name">ФИО (не менее двух слов)</label>
+        <input type="text" id="full_name" name="full_name" value="{{ form.get('full_name', '') }}" required></div>
+      <div class="field"><label for="email">Email (логин)</label>
+        <input type="email" id="email" name="email" value="{{ form.get('email', '') }}" required></div>
+      <div class="field"><label for="phone">Телефон (необязательно)</label>
+        <input type="text" id="phone" name="phone" value="{{ form.get('phone', '') }}" placeholder="+7 900 000-00-00"></div>
+      <div class="field"><label for="password">Начальный пароль</label>
+        <input type="password" id="password" name="password" required>
+        <button class="btn link" type="button" data-toggle-password="password">показать</button></div>
+      <div class="field"><label>Роли</label>
+        <div class="checks">
+          {% for code, name in ROLE_NAMES.items() %}
+            <label><input type="checkbox" name="roles" value="{{ code }}" {{ 'checked' if code in form.getlist('roles') }}> {{ name }}</label>
+          {% endfor %}
+        </div></div>
+      <button class="btn primary" type="submit">Создать</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Что происходит при создании</h2>
+    <ul>
+      <li>email приводится к нижнему регистру, ФИО и телефон нормализуются триггером;</li>
+      <li>пароль проверяется политикой: не менее 8 символов, буквы и цифры, не совпадает с логином;</li>
+      <li>в БД сохраняется только bcrypt-хеш пароля (pgcrypto, <span class="mono">gen_salt('bf', 10)</span>);</li>
+      <li>телефон шифруется AES-256, в списке пользователей виден только по маске;</li>
+      <li>операция и назначенные роли записываются в журнал аудита.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+# Render Blueprint: демонстрационный стенд платформы онлайн-школы «Вектор».
+# Развёртывание запускает GitHub Actions (задание deploy в .github/workflows/test.yml)
+# через Deploy Hook только после успешного прохождения всех автотестов.
+services:
+  - type: web
+    name: vector-online-school
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./deploy/Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: "off"

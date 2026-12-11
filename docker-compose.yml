@@ -1,0 +1,104 @@
+name: online-school
+
+x-app: &app
+  image: online-school:local
+  build: .
+
+x-db: &db
+  PGHOST: db
+  PGPORT: "5432"
+  PGDATABASE: online_school
+
+x-role-vars: &roles
+  SCHOOL_GUEST_DB_PASSWORD: ${SCHOOL_GUEST_DB_PASSWORD:?Set SCHOOL_GUEST_DB_PASSWORD}
+  SCHOOL_STUDENT_DB_PASSWORD: ${SCHOOL_STUDENT_DB_PASSWORD:?Set SCHOOL_STUDENT_DB_PASSWORD}
+  SCHOOL_PARENT_DB_PASSWORD: ${SCHOOL_PARENT_DB_PASSWORD:?Set SCHOOL_PARENT_DB_PASSWORD}
+  SCHOOL_TEACHER_DB_PASSWORD: ${SCHOOL_TEACHER_DB_PASSWORD:?Set SCHOOL_TEACHER_DB_PASSWORD}
+  SCHOOL_METHODIST_DB_PASSWORD: ${SCHOOL_METHODIST_DB_PASSWORD:?Set SCHOOL_METHODIST_DB_PASSWORD}
+  SCHOOL_ADMIN_DB_PASSWORD: ${SCHOOL_ADMIN_DB_PASSWORD:?Set SCHOOL_ADMIN_DB_PASSWORD}
+
+services:
+  db:
+    image: postgres:17
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
+    environment:
+      POSTGRES_DB: online_school
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  provision:
+    <<: *app
+    command: ["python", "deploy/db.py", "--mode", "cloud"]
+    environment:
+      <<: [*db, *roles]
+      SCHOOL_BACKUP_DB_PASSWORD: ${SCHOOL_BACKUP_DB_PASSWORD:?Set SCHOOL_BACKUP_DB_PASSWORD}
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      SCHOOL_ADMIN_EMAIL: ${SCHOOL_ADMIN_EMAIL:?Set SCHOOL_ADMIN_EMAIL}
+      SCHOOL_ADMIN_NAME: ${SCHOOL_ADMIN_NAME:?Set SCHOOL_ADMIN_NAME}
+      SCHOOL_ADMIN_PASSWORD: ${SCHOOL_ADMIN_PASSWORD:?Set SCHOOL_ADMIN_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backup:
+    <<: *app
+    command: ["python", "deploy/serve.py", "backup"]
+    environment:
+      <<: *db
+      SCHOOL_BACKUP_DB_PASSWORD: ${SCHOOL_BACKUP_DB_PASSWORD:?Set SCHOOL_BACKUP_DB_PASSWORD}
+      SCHOOL_BACKUP_TOKEN: ${SCHOOL_BACKUP_TOKEN:?Set SCHOOL_BACKUP_TOKEN}
+    volumes:
+      - backupdata:/backups
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  core:
+    <<: *app
+    command: ["python", "deploy/serve.py", "core"]
+    environment:
+      <<: [*db, *roles]
+      SCHOOL_CORE_SECRET: ${SCHOOL_CORE_SECRET:?Set SCHOOL_CORE_SECRET}
+      SCHOOL_BACKUP_TOKEN: ${SCHOOL_BACKUP_TOKEN:?Set SCHOOL_BACKUP_TOKEN}
+      SCHOOL_PANEL_URL: ${SCHOOL_PANEL_URL:-http://127.0.0.1:5000}
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+      backup:
+        condition: service_started
+    ports:
+      - "127.0.0.1:5001:5001"
+    restart: unless-stopped
+
+  panel:
+    <<: *app
+    command: ["python", "deploy/serve.py", "panel"]
+    environment:
+      <<: *db
+      SCHOOL_ADMIN_DB_PASSWORD: ${SCHOOL_ADMIN_DB_PASSWORD:?Set SCHOOL_ADMIN_DB_PASSWORD}
+      SCHOOL_PANEL_SECRET: ${SCHOOL_PANEL_SECRET:?Set SCHOOL_PANEL_SECRET}
+      SCHOOL_BACKUP_TOKEN: ${SCHOOL_BACKUP_TOKEN:?Set SCHOOL_BACKUP_TOKEN}
+      SCHOOL_CORE_URL: ${SCHOOL_CORE_URL:-http://127.0.0.1:5001}
+      PANEL_HTTPS: ${PANEL_HTTPS:-0}
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+      backup:
+        condition: service_started
+    ports:
+      - "127.0.0.1:5000:5000"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  backupdata:

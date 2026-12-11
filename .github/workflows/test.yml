@@ -1,0 +1,117 @@
+name: Course project tests and deploy
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test-runner-ci-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d postgres"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: test-runner-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable PostgreSQL statistics
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+        run: |
+          docker exec "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements'"
+          docker restart "$DB_CONTAINER"
+          for attempt in {1..30}; do
+            if docker exec "$DB_CONTAINER" pg_isready -h 127.0.0.1 -U postgres -d postgres; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Build test and deployment image
+        run: docker build --tag online-school:ci .
+      - name: Run all suites
+        env:
+          PGPORT: ${{ job.services.db.ports[5432] }}
+        run: |
+          mkdir -p results
+          docker run --rm --network host --user "$(id -u):$(id -g)" \
+            -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD \
+            -v "$PWD/results:/school/results" online-school:ci \
+            python qa/run_tests.py --report-dir /school/results/ci --seconds 8 --clients 1 8 24
+      - name: Upload test report and graphs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: school-test-report
+          path: results/ci/
+          if-no-files-found: warn
+
+  render-image:
+    name: Render image smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build all-in-one image (database is provisioned during the build)
+        run: docker build --file deploy/Dockerfile.render --tag online-school:render .
+      - name: Start container and check cabinet, API and admin panel
+        run: |
+          docker run -d --name stand -p 10000:10000 online-school:render
+          for attempt in {1..60}; do
+            if curl -fsS http://127.0.0.1:10000/api/v1/health; then break; fi
+            sleep 2
+          done
+          echo
+          curl -fsS http://127.0.0.1:10000/api/v1/health | grep -q '"database":"ok"'
+          curl -fsS http://127.0.0.1:10000/api/v1/catalog > /dev/null
+          curl -fsS http://127.0.0.1:10000/ | grep -qi '<html'
+          curl -fsS http://127.0.0.1:10000/panel/login | grep -q 'csrf_token'
+      - name: Container log
+        if: always()
+        run: docker logs stand || true
+
+  deploy:
+    name: Deploy to Render
+    needs: [postgres-tests, render-image]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: render
+      url: ${{ vars.RENDER_SERVICE_URL }}
+    steps:
+      - name: Trigger Render deploy hook
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::Secret RENDER_DEPLOY_HOOK_URL is not set - deploy skipped"
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Render deploy started for commit $GITHUB_SHA"
+      - name: Wait until the new version answers
+        env:
+          URL: ${{ vars.RENDER_SERVICE_URL }}
+        run: |
+          if [ -z "$URL" ]; then echo "Variable RENDER_SERVICE_URL is not set - check skipped"; exit 0; fi
+          sleep 60
+          for attempt in {1..60}; do
+            if curl -fsS --max-time 60 "$URL/api/v1/health" | grep -q '"database":"ok"'; then
+              echo "Service is up: $URL"; exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Service did not answer at $URL"
+          exit 1

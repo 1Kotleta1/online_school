@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REST API — Онлайн-школа</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/docs.css">
+  <script src="/static/docs.js" defer></script>
+</head>
+<body>
+<main class="docs">
+  <header class="docs-head">
+    <div>
+      <h1>REST API ядра онлайн-школы</h1>
+      <p class="muted">Спецификация OpenAPI 3.0: <a href="/api/v1/openapi.json" class="mono">/api/v1/openapi.json</a> · <a href="/">личный кабинет</a></p>
+    </div>
+  </header>
+  <section class="card">
+    <h2>Как вызывать</h2>
+    <ol>
+      <li><span class="mono">POST /api/v1/auth/login</span> с телом <span class="mono">{"email": "…", "password": "…"}</span> → токен.</li>
+      <li>Каждый следующий запрос — с заголовком <span class="mono">Authorization: Bearer &lt;token&gt;</span>.</li>
+      <li>Ошибки всегда в формате <span class="mono">{"error": {"code": "…", "message": "…"}}</span>:
+        400 — неверные данные, 401 — нет/истёк/отозван токен, 403 — нет прав (RBAC/RLS СУБД), 404 — нет записи или она скрыта политикой RLS,
+        409 — конфликт данных, 422 — нарушено бизнес-правило, 423 — учётная запись заблокирована, 502 — недоступен микросервис.</li>
+    </ol>
+  </section>
+  <div id="spec"><p class="muted">Загрузка спецификации…</p></div>
+</main>
+</body>
+</html>

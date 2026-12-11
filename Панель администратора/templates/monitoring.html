@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% set active_page = 'monitoring' %}
+{% block title %}Мониторинг{% endblock %}
+{% block heading %}Мониторинг{% endblock %}
+{% block subheading %}Медленные запросы (pg_stat_statements), состояние БД, таблицы, сеансы{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <h2>Состояние БД</h2>
+    <table>
+      <thead><tr><th>Показатель</th><th class="num">Значение</th><th>Оценка</th><th>Рекомендация</th></tr></thead>
+      <tbody>
+      {% for h in health %}
+        <tr><td>{{ h.metric }}</td><td class="num nowrap">{{ h.value }}</td>
+            <td><span class="badge {{ h.status }}">{{ h.status }}</span></td><td class="muted">{{ h.hint }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Активные сеансы</h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>PID</th><th>Роль</th><th>Состояние</th><th>Ожидание</th><th>Длит.</th><th>Блокирует</th></tr></thead>
+      <tbody>
+      {% for s in sessions %}
+        <tr><td class="mono">{{ s.pid }}</td><td class="mono">{{ s.usename or '—' }}</td><td>{{ s.state or '—' }}</td>
+            <td>{{ s.wait_event or '' }}</td><td class="nowrap">{{ s.duration or '' }}</td>
+            <td>{% if s.blocked_by %}<span class="badge crit">ждёт {{ s.blocked_by|join(', ') }}</span>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="6" class="muted">Других сеансов нет</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Медленные запросы</h2>
+  <form class="filters" method="get">
+    <div class="field"><label for="min_ms">Среднее время не менее, мс</label>
+      <input type="number" id="min_ms" name="min_ms" value="{{ min_ms }}" min="0" step="0.1"></div>
+    <button class="btn" type="submit">Показать</button>
+  </form>
+  <form method="post" action="{{ url_for('monitoring_reset') }}" data-confirm="Сбросить накопленную статистику запросов?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p><button class="btn small" type="submit">Сбросить статистику</button>
+       <span class="muted">запросы дольше 500 мс дополнительно пишутся в журнал сервера (log_min_duration_statement)</span></p>
+  </form>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Запрос</th><th class="num">Вызовов</th><th class="num">Среднее, мс</th><th class="num">Макс., мс</th><th class="num">Всего, мс</th><th class="num">Строк</th><th class="num">Кеш, %</th></tr></thead>
+    <tbody>
+    {% for s in slow %}
+      <tr><td><pre class="json">{{ s.query }}</pre></td><td class="num">{{ s.calls }}</td>
+          <td class="num">{{ s.mean_ms }}</td><td class="num">{{ s.max_ms }}</td><td class="num">{{ s.total_ms }}</td>
+          <td class="num">{{ s.rows_total }}</td><td class="num">{{ s.cache_hit_pct if s.cache_hit_pct is not none else '—' }}</td></tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">Нет данных (или расширение pg_stat_statements не загружено — см. README)</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Статистика таблиц</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Таблица</th><th class="num">Строк</th><th class="num">«Мёртвых»</th><th class="num">Seq scan</th><th class="num">Index scan</th><th class="num">Размер</th><th>Autovacuum</th></tr></thead>
+    <tbody>
+    {% for t in tables %}
+      <tr><td class="mono">{{ t.table_name }}</td><td class="num">{{ t.live_rows }}</td><td class="num">{{ t.dead_rows }}</td>
+          <td class="num">{{ t.seq_scan }}</td><td class="num">{{ t.idx_scan if t.idx_scan is not none else '—' }}</td>
+          <td class="num nowrap">{{ t.total_size }}</td><td class="nowrap">{{ t.last_autovacuum|dt }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+/* Страницы внешних сервисов поверх темы app.css */
+.ext-main { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 32px 18px 48px; display: grid; gap: 18px; }
+.ext-video .ext-main { max-width: none; padding: 0; min-height: 100vh; }
+.ext-card { padding: 28px; }
+.ext-brand { display: flex; align-items: center; gap: 12px; }
+.ext-brand small { display: block; color: var(--muted); font-size: 12px; }
+.ext-logo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #04121a;
+  background: linear-gradient(135deg, var(--neon), var(--neon2)); box-shadow: 0 0 22px rgba(34, 211, 238, .45); }
+.ext-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* плеер видеохостинга */
+.player { display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh; background: #02040a; }
+.player-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.player-top .t { font-weight: 600; }
+.stage { position: relative; display: grid; place-items: center; overflow: hidden; min-height: 300px; cursor: pointer;
+  background: radial-gradient(120% 90% at 80% 0%, rgba(59, 130, 246, .28), transparent 60%), radial-gradient(90% 80% at 0% 100%, rgba(139, 92, 246, .25), transparent 60%), #050913; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage .slide { position: relative; text-align: center; padding: 24px; max-width: 720px; transition: opacity .4s var(--ease), transform .4s var(--ease); }
+.stage .slide.swap { opacity: 0; transform: translateY(10px); }
+.stage .slide .chapter { color: var(--neon); letter-spacing: .2em; text-transform: uppercase; font-size: 12px; }
+.stage .slide h1 { font-size: clamp(22px, 4vw, 40px); margin: 10px 0; }
+.stage .slide p { color: var(--muted); }
+.stage .big-play { position: absolute; bottom: 14%; width: 86px; height: 86px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-hi); color: #fff;
+  background: rgba(34, 211, 238, .14); backdrop-filter: blur(10px); box-shadow: 0 0 40px rgba(34, 211, 238, .35); transition: transform .25s var(--ease), opacity .25s; }
+.stage .big-play svg { width: 34px; height: 34px; }
+.stage.playing .big-play { opacity: 0; transform: scale(.8); pointer-events: none; }
+.controls { padding: 10px 16px 14px; display: grid; gap: 10px; border-top: 1px solid var(--line); background: rgba(8, 12, 22, .85); backdrop-filter: blur(14px); }
+.timeline { position: relative; height: 8px; border-radius: 6px; background: rgba(120, 140, 180, .18); cursor: pointer; }
+.timeline .fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 6px; background: linear-gradient(90deg, var(--neon), var(--neon2)); box-shadow: 0 0 12px rgba(34, 211, 238, .55); }
+.timeline .tick { position: absolute; top: -3px; width: 2px; height: 14px; background: rgba(255, 255, 255, .35); }
+.ctl-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ctl-row .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+.ctl-row .grow { flex: 1; }
+.ctl-row select { width: auto; }
+.chapters { display: flex; gap: 6px; flex-wrap: wrap; }
+.chapters button { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.chapters button.on { color: #fff; border-color: var(--neon); box-shadow: 0 0 10px rgba(34, 211, 238, .3); }
+.saved { font-size: 12px; color: var(--muted); }
+
+/* платёжный шлюз */
+.pay-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; }
+@media (max-width: 760px) { .pay-grid { grid-template-columns: 1fr; } }
+.bank-card { position: relative; aspect-ratio: 1.586; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+  background: linear-gradient(135deg, #0f2a4a, #1c1446 60%, #2a0f45); border: 1px solid var(--line-hi); box-shadow: 0 20px 60px rgba(0, 0, 0, .5), 0 0 30px rgba(59, 130, 246, .25); }
+.bank-card .num { font-family: Consolas, monospace; font-size: clamp(16px, 3vw, 22px); letter-spacing: .12em; }
+.bank-card .chip-ic { width: 44px; height: 32px; border-radius: 6px; background: linear-gradient(135deg, #e8c66a, #9c7a2a); }
+.pay-steps { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.pay-steps span.on { color: var(--neon); }
+.spinner { width: 46px; height: 46px; border-radius: 50%; border: 3px solid rgba(34, 211, 238, .2); border-top-color: var(--neon); animation: spin .9s linear infinite; margin: 10px auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.success-ic { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto; background: rgba(16, 185, 129, .15);
+  border: 1px solid rgba(16, 185, 129, .6); box-shadow: 0 0 30px rgba(16, 185, 129, .35); color: #34d399; }
+.success-ic svg { width: 34px; height: 34px; }
+.center { text-align: center; }
+
+/* проверка сертификата */
+.verify-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+.verify-form label { flex: 1; min-width: 220px; }
+.verdict { display: flex; align-items: center; gap: 14px; }
+.verdict .mark { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.verdict .mark svg { width: 28px; height: 28px; }
+.verdict.ok .mark { background: rgba(16, 185, 129, .15); border: 1px solid rgba(16, 185, 129, .6); color: #34d399; box-shadow: 0 0 24px rgba(16, 185, 129, .3); }
+.verdict.bad .mark { background: rgba(244, 63, 94, .12); border: 1px solid rgba(244, 63, 94, .55); color: #fb7185; }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* проверка сертификата на светлой теме сайта (verify.html с data-surface="public") */
+.ext-verify[data-surface] body { min-height: 100vh; display: flex; flex-direction: column; }
+.ext-verify[data-surface] .ext-main { width: 100%; max-width: 760px; padding-top: 28px; flex: 1 0 auto; align-content: start; }
+.ext-verify[data-surface] h1 { font-size: 24px; margin: 0; }
+.ext-verify[data-surface] .verdict h2 { margin: 0 0 2px; font-size: 19px; }
+.ext-verify[data-surface] .verdict.ok .mark { background: var(--ok-soft); border: 1px solid #bfe3d3; color: var(--ok); box-shadow: none; }
+.ext-verify[data-surface] .verdict.bad .mark { background: var(--crit-soft); border: 1px solid #f1c3c8; color: var(--crit); box-shadow: none; }
+.ext-verify[data-surface] .spinner { border-color: var(--accent-soft); border-top-color: var(--neon); }
+.ext-verify[data-surface] .kv dd.mono { font-family: Consolas, monospace; }
+.center.stack > .btn, .center.stack > a.btn { justify-self: center; }
+.center .kv { max-width: 420px; margin: 0 auto; text-align: left; }

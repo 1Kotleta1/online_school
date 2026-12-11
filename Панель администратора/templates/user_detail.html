@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% set active_page = 'users' %}
+{% block title %}{{ u.full_name }}{% endblock %}
+{% block heading %}{{ u.full_name }}{% endblock %}
+{% block subheading %}<a href="{{ url_for('users') }}">← к списку пользователей</a>{% endblock %}
+{% block content %}
+{% set is_self = (u.id == session.uid) %}
+<div class="grid g2">
+  <div class="card">
+    <h2>Учётная запись</h2>
+    <dl class="dl">
+      <dt>ID</dt><dd>{{ u.id }}</dd>
+      <dt>ФИО</dt>
+      <dd>
+        {% if revealed.full_name %}<span class="secret">{{ revealed.full_name }}</span>
+        {% else %}<span>{{ u.full_name }}</span> <span class="muted" title="Полное ФИО хранится зашифрованным (AES-256)">🔒</span>
+          <form class="inline" method="post" action="{{ url_for('user_action', user_id=u.id, action='name') }}"
+                data-confirm="Расшифровать ФИО? Просмотр персональных данных будет записан в журнал аудита.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn small" type="submit">🔓 Расшифровать</button>
+          </form>
+        {% endif %}
+      </dd>
+      <dt>Email</dt><dd>{{ u.email }}</dd>
+      <dt>Телефон</dt>
+      <dd>
+        {% if revealed.phone %}<span class="secret">{{ revealed.phone }}</span>
+        {% else %}<span class="mono">{{ u.phone_masked or '—' }}</span>
+          {% if u.phone_masked %}
+          <form class="inline" method="post" action="{{ url_for('user_action', user_id=u.id, action='phone') }}"
+                data-confirm="Расшифровать телефон? Просмотр персональных данных будет записан в журнал аудита.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn small" type="submit">🔓 Расшифровать</button>
+          </form>
+          {% endif %}
+        {% endif %}
+      </dd>
+      <dt>Роли</dt><dd>{% for r in u.roles %}<span class="badge">{{ ROLE_NAMES.get(r, r) }}</span>{% endfor %}</dd>
+      <dt>Состояние</dt>
+      <dd>{% if u.is_active %}<span class="badge ok">активен</span>{% else %}<span class="badge crit">отключён</span>{% endif %}
+          {% if u.locked_until and u.locked_until > now %}<span class="badge warn">заблокирован до {{ u.locked_until|dt }}</span>{% endif %}</dd>
+      <dt>Неудачных входов подряд</dt><dd>{{ u.failed_logins }}</dd>
+      <dt>Последний вход</dt><dd>{{ u.last_login_at|dt }}</dd>
+      <dt>Создан</dt><dd>{{ u.created_at|dt }}</dd>
+    </dl>
+    {% if archived %}
+      <p class="note">Преподаватель в архиве с {{ archived.archived_at|dt }}: {{ archived.reason }}</p>
+    {% endif %}
+  </div>
+
+  <div class="card stack">
+    <h2>Действия</h2>
+    {% if is_self %}<p class="note">Это ваша учётная запись: блокировка и снятие роли администратора с самого себя запрещены.</p>{% endif %}
+
+    <div class="actions">
+      {% if u.is_active %}
+        <form method="post" action="{{ url_for('user_action', user_id=u.id, action='block') }}" class="actions"
+              data-confirm="Отключить учётную запись? Пользователь не сможет войти.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="text" name="reason" placeholder="Причина блокировки" required>
+          <button class="btn danger" type="submit" {{ 'disabled' if is_self }}>⛔ Заблокировать</button>
+        </form>
+      {% else %}
+        <form method="post" action="{{ url_for('user_action', user_id=u.id, action='unblock') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn" type="submit">✅ Разблокировать</button>
+        </form>
+      {% endif %}
+      {% if u.failed_logins or (u.locked_until and u.locked_until > now) %}
+        <form method="post" action="{{ url_for('user_action', user_id=u.id, action='unlock') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn" type="submit">🔑 Снять блокировку входа</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <details>
+      <summary>Сбросить пароль</summary>
+      <form method="post" action="{{ url_for('user_action', user_id=u.id, action='password') }}" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="pw1">Новый пароль</label><input type="password" id="pw1" name="password" required></div>
+        <div class="field"><label for="pw2">Повтор</label><input type="password" id="pw2" name="password2" required></div>
+        <button class="btn" type="submit">Сбросить пароль</button>
+      </form>
+    </details>
+
+    <details>
+      <summary>Роли</summary>
+      <table>
+        <tbody>
+        {% for code, name in all_roles.items() %}
+          <tr><td>{{ name }}</td>
+            <td class="right">
+              {% if code in u.roles %}
+                <form class="inline" method="post" action="{{ url_for('user_action', user_id=u.id, action='revoke') }}"
+                      data-confirm="Снять роль «{{ name }}»?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="role" value="{{ code }}">
+                  <button class="btn small danger" type="submit" {{ 'disabled' if is_self and code == 'admin' }}>снять</button>
+                </form>
+              {% else %}
+                <form class="inline" method="post" action="{{ url_for('user_action', user_id=u.id, action='grant') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="role" value="{{ code }}">
+                  <button class="btn small" type="submit">назначить</button>
+                </form>
+              {% endif %}
+            </td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </details>
+
+    {% if 'teacher' in u.roles %}
+    <details {{ 'open' if archived }}>
+      <summary>Архивирование преподавателя</summary>
+      {% if archived %}
+        <form method="post" action="{{ url_for('user_action', user_id=u.id, action='restore') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn" type="submit">♻ Восстановить из архива</button>
+        </form>
+      {% elif u.is_active %}
+        <form method="post" action="{{ url_for('user_action', user_id=u.id, action='archive') }}"
+              data-confirm="Перенести преподавателя в архив? Учётная запись будет отключена.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label for="reason">Причина</label><input type="text" id="reason" name="reason" required></div>
+          <div class="field"><label for="replacement">Кому передать запланированные уроки</label>
+            <select id="replacement" name="replacement">
+              <option value="">— уроков нет / не передавать —</option>
+              {% for t in teachers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}
+            </select></div>
+          <button class="btn danger" type="submit">🗄 В архив</button>
+        </form>
+      {% endif %}
+    </details>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>История (журнал аудита)</h2>
+  {% set audit_rows = history %}{% include "_audit_table.html" %}
+</div>
+{% endblock %}

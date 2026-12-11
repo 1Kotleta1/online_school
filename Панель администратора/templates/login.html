@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru" data-school-ui>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f2">
+  <title>Вход в панель администратора — Вектор</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('school_asset', name='school.css') }}">
+  <script src="{{ url_for('school_asset', name='school.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body class="vector-auth-page">
+<header class="vector-top">
+  <div class="vector-wrap vector-nav">
+    <a class="vector-logo" href="{{ core_api_url }}/" aria-label="Вектор — главная"><span class="brand-mark" aria-hidden="true">✳</span>ВЕКТОР.</a>
+    <nav class="vector-top-links" aria-label="Навигация по школе">
+      <a class="btn vector-outline" href="{{ core_api_url }}/#/catalog">Каталог</a>
+    </nav>
+    <div class="vector-public-actions">
+      <a id="public-entry" class="btn vector-outline" href="{{ core_api_url }}/">Личный кабинет</a>
+      <a class="btn vector-primary" href="{{ core_api_url }}/#/register">Регистрация</a>
+    </div>
+  </div>
+</header>
+<main class="vector-wrap">
+  <div class="vector-auth-wrap">
+    <section class="vector-auth-splash">
+      <h1>Панель администратора</h1>
+      <p>Пользователи, учебные программы и резервные копии онлайн-школы «Вектор».</p>
+      <div class="vector-auth-mosaic">
+        {% for artwork in ('panel-users.svg', 'panel-programs.svg', 'panel-backups.svg', 'panel-stats.svg') %}
+        <img src="{{ url_for('school_art', name=artwork) }}" alt="" width="508" height="508">
+        {% endfor %}
+      </div>
+    </section>
+    <section class="card vector-auth-card">
+      <h2>Вход в панель</h2>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+      {% endwith %}
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" value="{{ email }}" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Пароль</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
+        </div>
+        <div class="actions">
+          <button class="btn vector-primary" type="submit">Войти</button>
+          <button class="btn link" type="button" data-toggle-password="password">Показать пароль</button>
+        </div>
+      </form>
+      <p class="note">Вход доступен администраторам. После пяти неудачных попыток учётная запись блокируется на 15 минут.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

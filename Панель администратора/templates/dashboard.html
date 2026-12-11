@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% set active_page = 'dashboard' %}
+{% block title %}Главная{% endblock %}
+{% block heading %}Главная{% endblock %}
+{% block subheading %}Сводка по платформе и состоянию базы данных{% endblock %}
+{% block content %}
+<div class="kpis">
+  <div class="kpi"><div class="label">Пользователи</div><div class="value">{{ s.users_total }}</div>
+    <div class="sub">активных {{ s.users_active }}, отключено {{ s.users_blocked }}</div></div>
+  <div class="kpi {{ 'alert' if s.users_locked }}"><div class="label">Заблокированы после подбора</div><div class="value">{{ s.users_locked }}</div>
+    <div class="sub">неудачных входов за 24 ч: {{ s.failed_logins_24h }}</div></div>
+  <div class="kpi"><div class="label">Активные зачисления</div><div class="value">{{ s.enrollments_active }}</div>
+    <div class="sub">сертификатов выдано: {{ s.certificates }}</div></div>
+  <div class="kpi"><div class="label">Оплачено</div><div class="value">{{ s.revenue_paid|money }}</div>
+    <div class="sub">возвраты: {{ s.refunds_total|money }}</div></div>
+  <div class="kpi"><div class="label">События аудита за 24 ч</div><div class="value">{{ s.audit_24h }}</div>
+    <div class="sub"><a href="{{ url_for('audit') }}">открыть журнал</a></div></div>
+  <div class="kpi {{ 'alert' if not s.last_backup }}"><div class="label">Последняя резервная копия</div>
+    {% if s.last_backup %}
+      <div class="value">{{ s.last_backup.finished_at[:10] }}</div>
+      <div class="sub">{{ s.last_backup.status }}, {{ s.last_backup.file_size|size }}</div>
+    {% else %}
+      <div class="value">нет</div><div class="sub"><a href="{{ url_for('backups') }}">создать копию</a></div>
+    {% endif %}
+  </div>
+  <div class="kpi"><div class="label">Размер БД</div><div class="value">{{ s.db_size }}</div>
+    <div class="sub">возраст ключа шифрования: {{ s.active_key_age_days }} дн.</div></div>
+  <div class="kpi"><div class="label">Преподаватели в архиве</div><div class="value">{{ s.archived_teachers }}</div>
+    <div class="sub"><a href="{{ url_for('archive') }}">архив</a></div></div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Состояние БД</h2>
+    <table>
+      <tbody>
+      {% for h in health %}
+        <tr><td>{{ h.metric }}</td><td class="num nowrap">{{ h.value }}</td>
+            <td><span class="badge {{ h.status }}">{{ h.status }}</span></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p><a href="{{ url_for('monitoring') }}">Подробнее — мониторинг</a></p>
+  </div>
+  <div class="card">
+    <h2>События безопасности за 24 часа</h2>
+    {% if events %}
+    <table>
+      <thead><tr><th>Событие</th><th class="num">Кол-во</th><th>Последнее</th></tr></thead>
+      <tbody>
+      {% for e in events %}
+        <tr><td><span class="badge {{ 'crit' if 'FAILED' in e.action or 'DENIED' in e.action else 'grey' }}">{{ e.action }}</span></td>
+            <td class="num">{{ e.events }}</td><td class="nowrap">{{ e.last_at|dt }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted">Событий нет</p>{% endif %}
+    <h3>Пользователи по ролям</h3>
+    {% for name, cnt in s.users_by_role.items() %}<span class="badge">{{ name }}: {{ cnt }}</span>{% endfor %}
+    <h3>Курсы по статусам</h3>
+    {% for st, cnt in (s.courses or {}).items() %}<span class="badge grey">{{ st }}: {{ cnt }}</span>{% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Последние действия</h2>
+  {% set audit_rows = recent %}{% include "_audit_table.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+@startuml
+title Архитектура платформы онлайн-школы
+top to bottom direction
+actor "Пользователь" as user
+actor "Администратор" as admin
+component "EXE-лаунчер\nЛокальный Windows" as launcher
+component "Веб-кабинет + REST API\nFlask / Waitress · 5001" as core
+component "Панель администратора\nFlask / Jinja2 · 5000" as panel
+component "Сервис резервного копирования\nFlask / Waitress · 5002" as backup
+database "PostgreSQL 17\nRBAC, RLS, аудит и статистика" as db
+folder "Файлы копий\n.dump + .sha256" as dumps
+user --> core : HTTP
+admin --> panel : HTTP
+launcher ..> core : запускает
+launcher ..> panel : запускает
+launcher ..> backup : запускает
+launcher ..> db : локальный сервер
+core --> db : psycopg · роль пользователя
+panel --> db : psycopg · os_admin
+core --> backup : HTTP · служебный токен
+panel --> backup : HTTP · служебный токен
+backup --> db : os_backup · pg_dump / pg_restore
+backup --> dumps : запись / чтение
+@enduml

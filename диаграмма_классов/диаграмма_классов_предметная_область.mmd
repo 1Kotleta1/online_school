@@ -1,0 +1,214 @@
+---
+title: Диаграмма классов — предметная область
+---
+classDiagram
+    direction TB
+    class Role["Role · Роль"]
+    Role : - id: int
+    Role : - code: string (unique)
+    Role : - name: string
+    Role : - description: string
+    class UserRole["UserRole · Назначение роли"]
+    UserRole : - assignedBy: User [0..1]
+    UserRole : - assignedAt: datetime
+    class User["User · Пользователь"]
+    <<abstract>> User
+    User : - id: int
+    User : - email: string (unique)
+    User : - passwordHash: string (bcrypt)
+    User : - fullName: string (маска)
+    User : - fullNameEnc: bytes (AES-256)
+    User : - phone: string (маска)
+    User : - phoneEnc: bytes (AES-256)
+    User : - isActive: bool
+    User : - failedLogins: int
+    User : - lockedUntil: datetime [0..1]
+    User : - lastLoginAt: datetime [0..1]
+    User : - createdAt: datetime
+    User : + login(email, password): Token
+    User : + logout()
+    User : + changePassword(old, new)
+    User : + hasRole(code): bool
+    User : + switchRole(code)
+    class EncryptionKey["EncryptionKey · Ключ шифрования ПДн"]
+    EncryptionKey : - id: int
+    EncryptionKey : - keyValue: string (≥ 32 симв.)
+    EncryptionKey : - isActive: bool
+    EncryptionKey : - createdAt: datetime
+    EncryptionKey : - retiredAt: datetime [0..1]
+    EncryptionKey : + rotate(actor)
+    class AuditLog["AuditLog · Журнал аудита"]
+    AuditLog : - id: int
+    AuditLog : - action: string
+    AuditLog : - entityType: string
+    AuditLog : - entityId: int [0..1]
+    AuditLog : - changedAt: datetime
+    AuditLog : + write(user, action, entity)
+    AuditLog : + archive(olderThan)
+    class BackupRecord["BackupRecord · Резервная копия"]
+    BackupRecord : - id: int
+    BackupRecord : - kind: string
+    BackupRecord : - fileName: string
+    BackupRecord : - fileSize: long
+    BackupRecord : - format: string
+    BackupRecord : - checksum: string (SHA-256)
+    BackupRecord : - status: string
+    BackupRecord : - startedAt: datetime
+    BackupRecord : - finishedAt: datetime [0..1]
+    BackupRecord : + create(): BackupRecord
+    BackupRecord : + restoreCheck(): bool
+    class Parent["Parent · Родитель"]
+    Parent : + children(): Student[*]
+    Parent : + childProgress(student)
+    Parent : + payForChild(student, course): Payment
+    Parent : + refundQuote(payment): decimal
+    Parent : + requestRefund(payment, reason)
+    class Student["Student · Ученик"]
+    Student : + enroll(course): Enrollment
+    Student : + schedule(): Lesson[*]
+    Student : + submitHomework(hw)
+    Student : + loyaltySummary(): int
+    Student : + progress(from, to)
+    class Teacher["Teacher · Преподаватель"]
+    Teacher : + lessons(): Lesson[*]
+    Teacher : + updateLesson(lesson, status, url)
+    Teacher : + assignHomework(lesson, deadline)
+    Teacher : + gradeHomework(hw, score, feedback)
+    Teacher : + workload()
+    class Methodist["Methodist · Методист"]
+    Methodist : + studyPlans(): StudyPlan[*]
+    Methodist : + createCourse(plan, title, price)
+    Methodist : + updateCourse(course)
+    Methodist : + archiveStudyPlan(plan)
+    Methodist : + issueCertificate(enrollment)
+    class Administrator["Administrator · Администратор"]
+    Administrator : + createUser(email, name, role): User
+    Administrator : + grantRole(user, role)
+    Administrator : + revokeRole(user, role)
+    Administrator : + setActive(user, active)
+    Administrator : + resetPassword(user, password)
+    Administrator : + unlock(user)
+    Administrator : + revealPII(user): string
+    Administrator : + rotateKey()
+    Administrator : + archiveTeacher(teacher)
+    Administrator : + createBackup(): BackupRecord
+    Administrator : + exportReport(name, from, to)
+    class ParentStudentLink["ParentStudentLink · Связь родитель – ученик"]
+    ParentStudentLink : - relationType: string
+    ParentStudentLink : - confirmedAt: datetime [0..1]
+    ParentStudentLink : + isConfirmed(): bool
+    class Enrollment["Enrollment · Зачисление на курс"]
+    Enrollment : - id: int
+    Enrollment : - enrolledAt: datetime
+    Enrollment : - status: EnrollmentStatus
+    Enrollment : - groupName: string
+    Enrollment : + certificateEligibility(): bool
+    Enrollment : + drop()
+    class HomeworkSubmission["HomeworkSubmission · Домашнее задание"]
+    HomeworkSubmission : - deadlineAt: datetime
+    HomeworkSubmission : - submittedAt: datetime [0..1]
+    HomeworkSubmission : - score: decimal (0..100)
+    HomeworkSubmission : - feedback: string
+    HomeworkSubmission : - status: HomeworkStatus
+    HomeworkSubmission : + submit()
+    HomeworkSubmission : + grade(score, feedback)
+    HomeworkSubmission : + markOverdue()
+    class Lesson["Lesson · Урок"]
+    Lesson : - id: int
+    Lesson : - title: string
+    Lesson : - videoUrl: string [0..1]
+    Lesson : - scheduledAt: datetime
+    Lesson : - status: LessonStatus
+    Lesson : + start()
+    Lesson : + complete()
+    Lesson : + cancel()
+    class Course["Course · Курс"]
+    Course : - id: int
+    Course : - title: string
+    Course : - price: decimal (≥ 0)
+    Course : - loyaltyPoints: int
+    Course : - maxStudents: int [0..1]
+    Course : - status: CourseStatus
+    Course : + publish()
+    Course : + freeSeats(): int
+    class StudyPlan["StudyPlan · Учебный план"]
+    StudyPlan : - id: int
+    StudyPlan : - title: string
+    StudyPlan : - discipline: string
+    StudyPlan : - criteria: json
+    StudyPlan : - archivedAt: datetime [0..1]
+    StudyPlan : + archive()
+    StudyPlan : + snapshot()
+    class Payment["Payment · Оплата"]
+    Payment : - id: int
+    Payment : - amount: decimal (≥ 0)
+    Payment : - status: PaymentStatus
+    Payment : - paidAt: datetime [0..1]
+    Payment : + calcRefund(): decimal
+    Payment : + refund(reason): Refund
+    class Certificate["Certificate · Сертификат"]
+    Certificate : - certificateNo: string (unique)
+    Certificate : - issuedBy: User
+    Certificate : - issuedAt: datetime
+    Certificate : - loyaltyBalance: int
+    Certificate : - status: string
+    Certificate : + verify(no): bool
+    Certificate : + revoke()
+    class Refund["Refund · Возврат оплаты"]
+    Refund : - amount: decimal
+    Refund : - reason: string
+    Refund : - processedBy: User
+    Refund : - processedAt: datetime
+    class CourseStatus["CourseStatus · «enumeration»"]
+    <<enumeration>> CourseStatus
+    CourseStatus : draft
+    CourseStatus : published
+    CourseStatus : archived
+    class LessonStatus["LessonStatus · «enumeration»"]
+    <<enumeration>> LessonStatus
+    LessonStatus : planned
+    LessonStatus : live
+    LessonStatus : completed
+    LessonStatus : cancelled
+    class EnrollmentStatus["EnrollmentStatus · «enumeration»"]
+    <<enumeration>> EnrollmentStatus
+    EnrollmentStatus : active
+    EnrollmentStatus : completed
+    EnrollmentStatus : dropped
+    EnrollmentStatus : suspended
+    class HomeworkStatus["HomeworkStatus · «enumeration»"]
+    <<enumeration>> HomeworkStatus
+    HomeworkStatus : pending
+    HomeworkStatus : submitted
+    HomeworkStatus : graded
+    HomeworkStatus : late
+    class PaymentStatus["PaymentStatus · «enumeration»"]
+    <<enumeration>> PaymentStatus
+    PaymentStatus : pending
+    PaymentStatus : paid
+    PaymentStatus : failed
+    PaymentStatus : refunded
+    User <|-- Parent
+    User <|-- Student
+    User <|-- Teacher
+    User <|-- Methodist
+    User <|-- Administrator
+    Role "1" -- "0..*" UserRole
+    User "1" -- "0..*" UserRole
+    User "0..*" -- "0..1" EncryptionKey
+    User "0..1" -- "0..*" AuditLog : действия
+    Administrator "0..1" -- "0..*" BackupRecord : создаёт
+    Parent "1" -- "0..*" ParentStudentLink : родитель
+    Student "1" -- "0..*" ParentStudentLink : ученик
+    Student "1" -- "0..*" Enrollment : записан
+    Student "1" -- "0..*" HomeworkSubmission : выполняет
+    Teacher "1" -- "0..*" Lesson : ведёт
+    Methodist "1" -- "0..*" StudyPlan : составляет
+    Lesson "1" *-- "0..*" HomeworkSubmission
+    Course "1" *-- "0..*" Lesson
+    StudyPlan "1" o-- "1..*" Course
+    Enrollment "1" *-- "0..1" Certificate : выдаётся
+    Enrollment "1" -- "0..*" Payment : оплачивается
+    Enrollment "0..*" -- "1" Course : на курс
+    Parent "1" -- "0..*" Payment : оплачивает
+    Payment "1" -- "0..1" Refund : возврат

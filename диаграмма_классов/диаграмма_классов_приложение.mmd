@@ -1,0 +1,134 @@
+---
+title: Диаграмма классов — приложение
+---
+classDiagram
+    direction TB
+    class BackupClient["backup_client · «module» Панель администратора"]
+    BackupClient : + health(cfg): dict
+    BackupClient : + list_dumps(cfg): list
+    BackupClient : + create_backup(cfg, actor)
+    BackupClient : + restore_check(cfg, name, actor)
+    BackupClient : + open_download(cfg, name)
+    BackupClient : - _request(cfg, method, path, actor)
+    class Launcher["launcher · «module» exe/launcher.py"]
+    Launcher : - PROJECT: Path
+    Launcher : - HOME: Path
+    Launcher : - PGBIN: Path
+    Launcher : - RUNTIME: Path
+    Launcher : + main(): int
+    Launcher : + find_project(): Path
+    Launcher : + load_manifest(): dict
+    Launcher : + install_binaries(manifest)
+    Launcher : + init_cluster(cfg): bool
+    Launcher : + start_server(cfg)
+    Launcher : + build_database(cfg, manifest)
+    Launcher : + run_tests(cfg, manifest): bool
+    Launcher : + start_services(cfg)
+    Launcher : + stop_server()
+    class ProjectSources["_ProjectSources · «meta path finder»"]
+    ProjectSources : + NAMES: set
+    ProjectSources : + find_spec(name, path, target)
+    class Exception["Exception · «Python»"]
+    class ApiError["ApiError · «exception» core_api, backup_api"]
+    ApiError : + status: int
+    ApiError : + code: string
+    ApiError : + message: string
+    class BackupError["BackupError · «exception» backup_core, backup_client"]
+    class PanelApp["app · «Flask app» Панель, :5000"]
+    PanelApp : - app: Flask
+    PanelApp : - cfg: Config
+    PanelApp : + login(), logout()
+    PanelApp : + dashboard()
+    PanelApp : + users(), users_reveal()
+    PanelApp : + user_detail(), user_action()
+    PanelApp : + roles()
+    PanelApp : + audit(), audit_export()
+    PanelApp : + stats(), stats_export(name)
+    PanelApp : + backups(), backup_create(), backup_check()
+    PanelApp : + archive(), security(), monitoring()
+    PanelApp : - security_checks()
+    PanelApp : - security_headers(resp)
+    PanelApp : - run_action(sql, params)
+    PanelApp : - q(sql, params): list
+    class CoreAPI["core_api · «Flask app» Ядро REST API, :5001"]
+    CoreAPI : - app: Flask
+    CoreAPI : - cfg: Config
+    CoreAPI : + login(), logout(), me(), switch_role()
+    CoreAPI : + catalog(), certificate_verify(no)
+    CoreAPI : + student_*()       — 8 методов
+    CoreAPI : + parent_*()        — 7 методов
+    CoreAPI : + teacher_*()       — 6 методов
+    CoreAPI : + methodist_*()   — 8 методов
+    CoreAPI : + admin_*()          — 5 методов
+    CoreAPI : + stats_*()          — 11 методов
+    CoreAPI : + reports_list(), report_csv(name)
+    CoreAPI : + openapi_json(), docs_page(), cabinet()
+    CoreAPI : - issue_token(user, role): str
+    CoreAPI : - read_token(token)
+    CoreAPI : - db(role): Connection
+    class BackupAPI["backup_api · «Flask app» Сервис копий, :5002"]
+    BackupAPI : - app: Flask
+    BackupAPI : - cfg: Config
+    BackupAPI : + health()
+    BackupAPI : + list_backups()
+    BackupAPI : + create_backup()
+    BackupAPI : + restore_check(name)
+    BackupAPI : + download(name)
+    BackupAPI : - _auth()
+    BackupAPI : - _actor(): int
+    BackupAPI : - _register(info)
+    class PanelConfig["Config · «config» config.py"]
+    PanelConfig : + DB_HOST, DB_PORT, DB_NAME
+    PanelConfig : + DB_USER = os_admin
+    PanelConfig : + BACKUP_SERVICE_URL
+    PanelConfig : + BACKUP_SERVICE_TOKEN
+    PanelConfig : + CORE_API_URL
+    PanelConfig : + SECRET_KEY
+    PanelConfig : + SESSION_IDLE_MINUTES = 30
+    PanelConfig : + dsn(user, password, dbname): dict
+    class CoreConfig["Config · «config» core_api"]
+    CoreConfig : + DB_HOST, DB_PORT, DB_NAME
+    CoreConfig : + DB_PASSWORDS: dict[роль]
+    CoreConfig : + SECRET_KEY, TOKEN_TTL
+    CoreConfig : + BACKUP_SERVICE_URL, _TOKEN
+    CoreConfig : + PANEL_URL
+    CoreConfig : + dsn(role): dict
+    class JSONProvider["JSONProvider · core_api"]
+    JSONProvider : + ensure_ascii = False
+    JSONProvider : + default(o)
+    class DefaultJSONProvider["DefaultJSONProvider · «Flask»"]
+    class BackupConfig["Config · «config» backup_api"]
+    BackupConfig : + BACKUP_DB_USER = os_backup
+    BackupConfig : + PG_BIN, BACKUP_DIR
+    BackupConfig : + RESTORE_CHECK_DB
+    BackupConfig : + TOKEN
+    BackupConfig : + HOST, PORT
+    BackupConfig : + dsn(user, password, dbname)
+    class BackupCore["backup_core · «module» pg_dump / pg_restore"]
+    BackupCore : + list_dumps(cfg): list
+    BackupCore : + dump_path(cfg, name): Path
+    BackupCore : + sha256(path): str
+    BackupCore : + create_backup(cfg): dict
+    BackupCore : + restore_check(cfg, name): dict
+    class Database["online_school · «database» PostgreSQL 17"]
+    Database : учётные записи: os_admin (панель), os_guest … os_admin по ролям (ядро), os_backup (сервис копий)
+    Database : fn_admin_*, fn_stat_*, fn_api_session_valid, sp_* (процедуры), v_my_* (представления с RLS)
+    PanelApp <.. Launcher : create
+    CoreAPI <.. Launcher : create, waitress
+    BackupAPI <.. Launcher : create
+    ProjectSources <.. Launcher : install
+    BackupClient <.. PanelApp : use
+    BackupAPI <.. BackupClient : HTTP, Bearer-токен
+    BackupAPI <.. CoreAPI : HTTP, Bearer
+    Exception <|-- ApiError
+    Exception <|-- BackupError
+    PanelApp -- "1" PanelConfig
+    CoreAPI -- "1" CoreConfig
+    CoreAPI -- "1" JSONProvider
+    DefaultJSONProvider <|-- JSONProvider
+    BackupAPI -- "1" BackupConfig
+    BackupCore <.. BackupAPI : use
+    Database <.. PanelApp : SQL (psycopg 3)
+    Database <.. CoreAPI : SQL от роли пользователя
+    Database <.. BackupAPI : SQL
+    Database <.. BackupCore : pg_dump

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% set active_page = 'audit' %}
+{% block title %}Журнал аудита{% endblock %}
+{% block heading %}Журнал аудита{% endblock %}
+{% block subheading %}Неизменяемый журнал: кто, когда, откуда и что изменил{% endblock %}
+{% block content %}
+<div class="card">
+  <form class="filters" method="get">
+    <div class="field"><label for="date_from">С даты</label><input type="date" id="date_from" name="date_from" value="{{ f.date_from }}"></div>
+    <div class="field"><label for="date_to">По дату</label><input type="date" id="date_to" name="date_to" value="{{ f.date_to }}"></div>
+    <div class="field"><label for="user">Пользователь / роль СУБД</label><input type="text" id="user" name="user" value="{{ f.user }}"></div>
+    <div class="field"><label for="action">Действие</label><input type="text" id="action" name="action" value="{{ f.action }}" placeholder="LOGIN, ROW_UPDATE…"></div>
+    <div class="field"><label for="entity">Объект</label>
+      <select id="entity" name="entity"><option value="">все</option>
+        {% for e in entities %}<option value="{{ e }}" {{ 'selected' if f.entity == e }}>{{ e }}</option>{% endfor %}
+      </select></div>
+    {% if f.order %}<input type="hidden" name="order" value="{{ f.order }}">{% endif %}
+    <button class="btn" type="submit">Применить</button>
+    <a class="btn" href="{{ url_for('audit') }}">Сбросить</a>
+    <a class="btn primary" href="{{ url_for('audit_export', **args) }}">⬇ Экспорт CSV</a>
+  </form>
+</div>
+<div class="card">
+  <div class="toolbar">
+    <p class="muted">Найдено записей: {{ total }}. Старые записи переносятся в архив по политике хранения (страница «Архив»).</p>
+    <div class="actions">
+      <span class="muted">Порядок:</span>
+      <a class="btn small" href="{{ url_for('audit', **toggle_args) }}"
+         title="Нажмите, чтобы изменить порядок">
+        {% if f.order == 'asc' %}⬆ сначала старые{% else %}⬇ сначала новые{% endif %}
+      </a>
+    </div>
+  </div>
+  {% set audit_rows = rows %}{% include "_audit_table.html" %}
+  {% if pages > 1 %}
+  <div class="pager">
+    {% if page > 1 %}<a class="btn small" href="{{ url_for('audit', page=page-1, **args) }}">← назад</a>{% endif %}
+    <span class="muted">страница {{ page }} из {{ pages }}</span>
+    {% if page < pages %}<a class="btn small" href="{{ url_for('audit', page=page+1, **args) }}">вперёд →</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

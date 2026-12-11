@@ -1,0 +1,83 @@
+erDiagram
+    ROLE["Роль"] {
+        key code "Код роли"
+        attr name "Название"
+    }
+    USER["Пользователь"] {
+        key email "Электронная почта"
+        attr full_name "ФИО"
+        attr password "Пароль (хеш)"
+        attr phone "Телефон (шифр.)"
+        attr is_active "Активен"
+    }
+    USER_ROLE["Назначение роли"] {
+        attr assigned_at "Дата назначения"
+    }
+    PARENT_LINK["Связь родитель-ученик"] {
+        attr relation_type "Тип связи"
+        attr confirmed_at "Подтверждена"
+    }
+    STUDY_PLAN["Учебный план"] {
+        attr title "Название"
+        attr discipline "Дисциплина"
+        attr criteria "Критерии аттестации"
+    }
+    COURSE["Курс"] {
+        attr title "Название"
+        attr price "Стоимость"
+        attr max_students "Вместимость"
+        attr status "Статус"
+    }
+    LESSON["Урок"] {
+        attr title "Тема"
+        attr scheduled_at "Дата и время"
+        attr video_url "Видео"
+    }
+    ENROLLMENT["Зачисление"] {
+        attr enrolled_at "Дата"
+        attr group_name "Группа"
+        attr status "Статус"
+    }
+    HOMEWORK["Домашнее задание"] {
+        attr deadline_at "Срок"
+        attr score "Оценка"
+        attr feedback "Отзыв"
+    }
+    CERTIFICATE["Сертификат"] {
+        key certificate_no "Номер"
+        attr issued_at "Дата выдачи"
+        attr loyalty_balance "Баллы лояльности"
+    }
+    PAYMENT["Платёж"] {
+        attr amount "Сумма"
+        attr status "Статус"
+        attr paid_at "Дата оплаты"
+    }
+    REFUND["Возврат"] {
+        attr amount "Сумма"
+        attr reason "Причина"
+    }
+    AUDIT["Запись аудита"] {
+        attr action "Действие"
+        attr changed_at "Время"
+        attr changes "Было / стало"
+    }
+
+    ROLE ||--o{ USER_ROLE : "назначается"
+    USER ||--o{ USER_ROLE : "имеет"
+    USER ||--o{ PARENT_LINK : "родитель"
+    USER ||--o{ PARENT_LINK : "ученик"
+    USER ||--o{ STUDY_PLAN : "методист составляет"
+    STUDY_PLAN ||--o{ COURSE : "включает"
+    COURSE ||--o{ LESSON : "состоит из"
+    USER ||--o{ LESSON : "преподаватель ведёт"
+    USER ||--o{ ENROLLMENT : "ученик записан"
+    COURSE ||--o{ ENROLLMENT : "принимает"
+    LESSON ||--o{ HOMEWORK : "задаётся"
+    USER ||--o{ HOMEWORK : "ученик выполняет"
+    ENROLLMENT ||--o| CERTIFICATE : "завершается"
+    USER ||--o{ CERTIFICATE : "методист выдаёт"
+    ENROLLMENT ||--o{ PAYMENT : "оплачивается"
+    USER ||--o{ PAYMENT : "плательщик"
+    PAYMENT ||--o| REFUND : "возвращается"
+    USER |o--o{ AUDIT : "инициатор"

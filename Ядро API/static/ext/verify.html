@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru" class="ext ext-verify" data-surface="public">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f6f2">
+  <meta name="color-scheme" content="light">
+  <title>Проверка сертификата — Вектор</title>
+  <!-- те же стили, что у основного сайта (index.html), плюс ext.css со стилями самой проверки -->
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="/static/calm.css">
+  <link rel="stylesheet" href="/static/ext/ext.css">
+  <script src="/static/ext/common.js" defer></script>
+  <script src="/static/ext/verify.js" defer></script>
+</head>
+<body>
+
+<!-- шапка как на сайте; ссылки ведут в одностраничное приложение на «/» -->
+<header class="topnav">
+  <a class="brand" href="/#/" aria-label="Вектор — главная">
+    <span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l8 15 8-15M8.5 5h7"/></svg></span><span>ВЕКТОР</span>
+  </a>
+  <nav class="links" aria-label="Разделы сайта">
+    <a href="/#/">Главная</a>
+    <a href="/#/catalog">Курсы</a>
+    <a href="/#/join">Родителям</a>
+    <a href="/verify" class="active" aria-current="page">Проверка сертификата</a>
+  </nav>
+  <div class="row">
+    <a class="btn ghost" href="/#/login">Войти</a>
+    <a class="btn primary" href="/#/register">Регистрация</a>
+  </div>
+</header>
+
+<main id="app" class="ext-main" aria-live="polite"><div class="skeleton"></div></main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>© 2026 «Вектор» — онлайн-школа · курсовой проект П-3-23</span>
+    <nav aria-label="Ссылки">
+      <a href="/#/catalog">Каталог</a>
+      <a href="/verify">Проверка сертификата</a>
+      <a href="/api/docs" target="_blank" rel="noopener">REST API</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

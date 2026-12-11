@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru" data-school-ui data-vector-surface="cabinet">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Панель администратора{% endblock %} · Вектор</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('school_asset', name='school.css') }}">
+  <script src="{{ url_for('school_asset', name='school.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+{% set nav = [
+  ('dashboard',  '◧', 'Главная'),
+  ('stats',      '📊', 'Статистика'),
+  ('users',      '👤', 'Пользователи'),
+  ('roles',      '🛡', 'Роли и права'),
+  ('audit',      '📜', 'Журнал аудита'),
+  ('backups',    '💾', 'Резервные копии'),
+  ('data_page',  '⇅', 'Обмен данными'),
+  ('archive',    '🗄', 'Архив'),
+  ('security',   '🔐', 'Шифрование и вход'),
+  ('monitoring', '📈', 'Мониторинг'),
+] %}
+<div class="layout">
+  <aside class="side">
+    <div class="side-heading">
+      <a class="brand vector-logo" href="{{ url_for('dashboard') }}"><span class="brand-mark" aria-hidden="true">✳</span><span>ВЕКТОР.<small>Панель администратора</small></span></a>
+      <button class="btn nav-toggle" type="button" aria-controls="panel-nav" aria-expanded="true" hidden>Меню</button>
+    </div>
+    <nav class="nav" id="panel-nav" aria-label="Панель администратора">
+      {% for ep, ico, label in nav %}
+        <a href="{{ url_for(ep) }}" class="{{ 'active' if active_page == ep }}"{% if active_page == ep %} aria-current="page"{% endif %}><span class="ico">{{ ico }}</span>{{ label }}</a>
+      {% endfor %}
+      <div class="nav-sep">Учётная запись</div>
+      <a href="{{ url_for('account') }}" class="{{ 'active' if active_page == 'account' }}"{% if active_page == 'account' %} aria-current="page"{% endif %}><span class="ico">⚙</span>Мой профиль</a>
+      <div class="nav-sep">Сервисы платформы</div>
+      <a href="{{ core_api_url }}/" target="_blank" rel="noopener"><span class="ico">🎓</span>Личный кабинет ↗</a>
+      <a href="{{ core_api_url }}/api/docs" target="_blank" rel="noopener"><span class="ico">⇄</span>REST API ↗</a>
+    </nav>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1>{% block heading %}{% endblock %}</h1>
+        <div class="muted">{% block subheading %}{% endblock %}</div>
+      </div>
+      <div class="who">
+        <span>{{ session.name }}</span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn small" type="submit">Выйти</button>
+        </form>
+      </div>
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+    <div class="school-enter">{% block content %}{% endblock %}</div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,159 @@
+erDiagram
+    roles {
+        serial id PK
+        varchar32 code UK "нижний регистр"
+        varchar100 name
+        text description
+    }
+    users {
+        serial id PK
+        varchar255 email UK "формат email, нижний регистр"
+        varchar255 password_hash "только bcrypt"
+        varchar200 full_name "не менее 2 слов"
+        varchar20 phone "маска +7900***2233"
+        bytea phone_enc "AES-256"
+        int phone_key_id FK
+        jsonb preferences_json "JSON-объект"
+        boolean is_active
+        int failed_logins
+        timestamptz locked_until
+        timestamptz last_login_at
+        timestamptz password_changed_at
+        timestamptz created_at
+    }
+    user_roles {
+        serial id PK
+        int user_id FK
+        int role_id FK
+        int assigned_by FK
+        timestamptz assigned_at
+    }
+    parent_student_links {
+        serial id PK
+        int parent_user_id FK
+        int student_user_id FK
+        varchar32 relation_type "parent|guardian|trustee"
+        timestamptz confirmed_at
+    }
+    study_plans {
+        serial id PK
+        varchar200 title
+        varchar100 discipline
+        int methodist_id FK
+        jsonb criteria_json "min_score 0..100"
+        timestamptz archived_at
+    }
+    courses {
+        serial id PK
+        int study_plan_id FK
+        varchar200 title
+        numeric price ">= 0"
+        int loyalty_points ">= 0"
+        varchar20 status "draft|published|archived"
+        int max_students "NULL = без лимита"
+    }
+    lessons {
+        serial id PK
+        int course_id FK
+        int teacher_id FK
+        varchar200 title
+        varchar500 video_url "только https"
+        timestamptz scheduled_at
+        varchar20 status "planned|live|completed|cancelled"
+    }
+    enrollments {
+        serial id PK
+        int student_user_id FK
+        int course_id FK
+        timestamptz enrolled_at
+        varchar20 status "active|completed|dropped|suspended"
+        varchar100 group_name "PY-2026-A"
+    }
+    homework_submissions {
+        serial id PK
+        int lesson_id FK
+        int student_user_id FK
+        timestamptz deadline_at
+        timestamptz submitted_at
+        numeric score "0..100"
+        text feedback "<= 2000"
+        varchar20 status "pending|submitted|graded|late"
+    }
+    certificates {
+        serial id PK
+        int enrollment_id FK,UK
+        varchar64 certificate_no UK "CERT-..."
+        int issued_by FK
+        timestamptz issued_at
+        int loyalty_balance
+        varchar20 status "issued|revoked"
+    }
+    payments {
+        serial id PK
+        int enrollment_id FK
+        int paid_by_user_id FK
+        numeric amount ">= 0"
+        varchar20 status "pending|paid|failed|refunded"
+        timestamptz paid_at
+    }
+    refunds {
+        serial id PK
+        int payment_id FK,UK
+        numeric amount
+        varchar500 reason
+        int processed_by FK
+        timestamptz processed_at
+    }
+    audit_log {
+        serial id PK
+        int user_id FK
+        varchar100 action
+        timestamptz changed_at
+        varchar50 entity_type
+        int entity_id
+        jsonb old_data
+        jsonb new_data
+        text db_user
+        inet client_addr
+        bigint txid
+    }
+    backup_history {
+        serial id PK
+        varchar20 kind "backup|restore_check"
+        varchar255 file_name
+        bigint file_size
+        varchar64 checksum "SHA-256"
+        varchar20 status "success|failed"
+        timestamptz started_at
+        timestamptz finished_at
+        int created_by FK
+    }
+    encryption_keys {
+        serial id PK "схема security"
+        text key_value
+        boolean is_active "один активный"
+        timestamptz created_at
+        timestamptz retired_at
+    }
+
+    roles ||--o{ user_roles : role_id
+    users ||--o{ user_roles : user_id
+    users ||--o{ parent_student_links : parent_user_id
+    users ||--o{ parent_student_links : student_user_id
+    users ||--o{ study_plans : methodist_id
+    study_plans ||--o{ courses : study_plan_id
+    courses ||--o{ lessons : course_id
+    users ||--o{ lessons : teacher_id
+    users ||--o{ enrollments : student_user_id
+    courses ||--o{ enrollments : course_id
+    lessons ||--o{ homework_submissions : lesson_id
+    users ||--o{ homework_submissions : student_user_id
+    enrollments ||--o| certificates : enrollment_id
+    users ||--o{ certificates : issued_by
+    enrollments ||--o{ payments : enrollment_id
+    users ||--o{ payments : paid_by_user_id
+    payments ||--o| refunds : payment_id
+    users ||--o{ refunds : processed_by
+    users |o--o{ audit_log : user_id
+    users |o--o{ backup_history : created_by
+    encryption_keys ||--o{ users : phone_key_id

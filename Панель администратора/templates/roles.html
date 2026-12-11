@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% set active_page = 'roles' %}
+{% block title %}Роли и права{% endblock %}
+{% block heading %}Роли и права{% endblock %}
+{% block subheading %}Ролевая модель приложения и её отображение на роли СУБД (RBAC + RLS){% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Роли приложения</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Код</th><th>Роль</th><th>Описание</th><th class="num">Пользователей</th><th>Групповая роль СУБД</th><th>Учётные записи СУБД</th></tr></thead>
+    <tbody>
+    {% for r in app_roles %}
+      <tr><td class="mono">{{ r.code }}</td><td>{{ r.name }}</td><td class="muted">{{ r.description or '' }}</td>
+          <td class="num"><a href="{{ url_for('users', role=r.code) }}">{{ r.users_count }}</a></td>
+          <td class="mono">{{ r.db_role }}</td><td class="mono">{{ r.db_members or '—' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">Назначение ролей пользователям — на странице пользователя. Права групповых ролей СУБД задаются скриптом <span class="mono">6 неделя/sql/02_rbac.sql</span> и не изменяются из панели (принцип разделения обязанностей).</p>
+</div>
+
+<div class="card">
+  <h2>Матрица привилегий ролей СУБД</h2>
+  <p class="muted">S — SELECT, I — INSERT, U — UPDATE, D — DELETE, X — EXECUTE. Пустая ячейка — доступа нет.</p>
+  <div class="table-wrap">
+  <table class="matrix">
+    <thead><tr><th>Тип</th><th>Объект</th>{% for r in db_roles %}<th>{{ r.replace('school_', '') }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr><td class="muted">{{ row.type }}</td><td class="mono">{{ row.name }}</td>
+        {% for r in db_roles %}<td>{% if row.cells.get(r) %}<span class="cell">{{ row.cells[r] }}</span>{% endif %}</td>{% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Политики построчной защиты (RLS)</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Таблица</th><th>Политика</th><th>Команда</th><th>Роли</th><th>Условие доступа к строке</th></tr></thead>
+    <tbody>
+    {% for p in policies %}
+      <tr><td class="mono">{{ p.table_name }}</td><td class="mono">{{ p.policy_name }}</td><td>{{ p.command }}</td>
+          <td class="mono">{{ p.roles }}</td><td class="mono">{{ p.using_expr or '—' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

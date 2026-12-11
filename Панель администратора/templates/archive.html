@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% set active_page = 'archive' %}
+{% block title %}Архив{% endblock %}
+{% block heading %}Архив{% endblock %}
+{% block subheading %}Политики хранения, архив преподавателей, учебных планов и журнала аудита{% endblock %}
+{% block content %}
+{% if report %}
+  <div class="flash ok">Результат применения политик: {% for k, v in report.items() %}<span class="badge ok">{{ k }}: {{ v }}</span>{% endfor %}</div>
+{% endif %}
+<div class="grid">
+  <div class="card">
+    <h2>Политики хранения данных</h2>
+    <table>
+      <thead><tr><th>Объект</th><th>Правило</th><th>Срок, дней</th><th>Вкл.</th><th>Последний запуск</th><th></th></tr></thead>
+      <tbody>
+      {% for p in policies %}
+        {% set fid = 'policy-' ~ p.entity %}
+        <tr>
+          <td class="mono">{{ p.entity }}</td>
+          <td class="muted">{{ p.description }}</td>
+          <td><input form="{{ fid }}" type="number" name="retain_days" value="{{ p.retain_days }}" min="1" max="3650" class="mono" aria-label="Срок хранения, дней"></td>
+          <td><input form="{{ fid }}" type="checkbox" name="is_enabled" {{ 'checked' if p.is_enabled }} aria-label="Политика включена"></td>
+          <td class="nowrap">{{ p.last_run_at|dt }}{% if p.last_rows is not none %}<br><span class="muted">строк: {{ p.last_rows }}</span>{% endif %}</td>
+          <td><button form="{{ fid }}" class="btn small" type="submit">Сохранить</button></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% for p in policies %}
+      <form id="policy-{{ p.entity }}" method="post" action="{{ url_for('archive_policy') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="entity" value="{{ p.entity }}">
+      </form>
+    {% endfor %}
+    <form method="post" action="{{ url_for('archive_run') }}"
+          data-confirm="Применить включённые политики хранения сейчас?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p><button class="btn primary" type="submit">▶ Применить политики сейчас</button></p>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Содержимое архива</h2>
+    <table>
+      <thead><tr><th>Таблица</th><th class="num">Строк</th><th>Последнее поступление</th></tr></thead>
+      <tbody>
+      {% for s in summary %}
+        <tr><td class="mono">{{ s.object_name }}</td><td class="num">{{ s.rows_count }}</td><td class="nowrap">{{ s.last_archived|dt }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted">Схема <span class="mono">archive</span> доступна только ролям school_admin и school_methodist (чтение).</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Архивирование преподавателя</h2>
+  <form class="filters" method="post" action="{{ url_for('archive_teacher') }}"
+        data-confirm="Перенести преподавателя в архив? Учётная запись будет отключена, запланированные уроки переданы замене.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field"><label for="teacher_id">Преподаватель</label>
+      <select id="teacher_id" name="teacher_id" required>
+        {% for t in active_teachers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label for="replacement">Замена (для запланированных уроков)</label>
+      <select id="replacement" name="replacement">
+        <option value="">—</option>
+        {% for t in active_teachers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label for="reason">Причина</label><input type="text" id="reason" name="reason" required></div>
+    <button class="btn danger" type="submit">🗄 В архив</button>
+  </form>
+  <h3>Архив преподавателей</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Преподаватель</th><th>Причина</th><th class="num">Уроков</th><th class="num">Передано</th><th>Замена</th><th>В архиве с</th><th>Нагрузка (снимок)</th><th></th></tr></thead>
+    <tbody>
+    {% for t in teachers %}
+      <tr>
+        <td><a href="{{ url_for('user_detail', user_id=t.user_id) }}">{{ t.full_name }}</a><br><span class="muted">{{ t.email }}</span></td>
+        <td>{{ t.reason }}</td><td class="num">{{ t.lessons_total }}</td><td class="num">{{ t.lessons_transferred }}</td>
+        <td>{{ t.replacement_name or '—' }}</td><td class="nowrap">{{ t.archived_at|dt }}</td>
+        <td><details><summary>курсы: {{ t.workload.courses|length if t.workload.courses else 0 }}</summary><pre class="json">{{ t.workload|pretty }}</pre></details></td>
+        <td>{% if t.restored_at %}<span class="badge ok">восстановлен {{ t.restored_at|dt }}</span>
+            {% else %}
+            <form method="post" action="{{ url_for('archive_restore', user_id=t.user_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn small" type="submit">♻ Восстановить</button>
+            </form>{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="muted">Архив преподавателей пуст</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Снимки учебных планов</h2>
+    <table>
+      <thead><tr><th>План</th><th class="num">Курсов</th><th>Архивирован</th></tr></thead>
+      <tbody>
+      {% for s in snapshots %}
+        <tr><td><a href="{{ url_for('archive_snapshot', snap_id=s.id) }}">#{{ s.study_plan_id }} {{ s.title }}</a></td>
+            <td class="num">{{ s.courses }}</td><td class="nowrap">{{ s.archived_at|dt }}</td></tr>
+      {% else %}
+        <tr><td colspan="3" class="muted">Нет архивных планов</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Архив журнала аудита (последние 100)</h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>№</th><th>Время</th><th>Действие</th><th>Объект</th></tr></thead>
+      <tbody>
+      {% for a in old_audit %}
+        <tr><td class="muted">{{ a.id }}</td><td class="nowrap">{{ a.changed_at|dt }}</td>
+            <td><span class="badge grey">{{ a.action }}</span></td><td>{{ a.entity_type }}{% if a.entity_id %} #{{ a.entity_id }}{% endif %}</td></tr>
+      {% else %}
+        <tr><td colspan="4" class="muted">Пусто — записи старше срока хранения ещё не появлялись</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

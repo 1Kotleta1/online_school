@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% set active_page = 'stats' %}
+{% block title %}Статистика{% endblock %}
+{% block heading %}Статистика и отчёты{% endblock %}
+{% block subheading %}Показатели платформы за период {{ p_from|dmy }} – {{ p_to|dmy }}. Изменения — к предыдущему периоду той же длины{% endblock %}
+{% block content %}
+<div class="card filters-card">
+  <form class="filters" method="get">
+    <div class="field"><span class="label-like">Период</span>
+      <div class="presets">
+        {% for m, f, t, active in presets %}<a href="{{ url_for('stats', **{'from': f, 'to': t}) }}" class="{{ 'active' if active }}">{{ m }} мес.</a>{% endfor %}
+      </div>
+    </div>
+    <div class="field"><label for="from">С даты</label><input type="date" id="from" name="from" value="{{ p_from.isoformat() }}"></div>
+    <div class="field"><label for="to">По дату</label><input type="date" id="to" name="to" value="{{ p_to.isoformat() }}"></div>
+    <button class="btn" type="submit">Применить</button>
+    <button class="btn" type="button" data-print>🖨 Печать</button>
+  </form>
+</div>
+
+<div class="kpis">
+  {% for t in tiles %}
+  <div class="kpi"><div class="label">{{ t.title }}</div><div class="value">{{ t.value }}</div>
+    <div class="sub">{% if t.delta %}<span class="delta {{ t.cls }}">{{ t.delta }}</span> {% endif %}{{ t.tail }}</div></div>
+  {% endfor %}
+</div>
+
+<div class="grid g2 stats-grid">
+  <div data-chart="revenue"></div>
+  <div data-chart="enrollments"></div>
+  <div data-chart="homework"></div>
+  <div data-chart="scores"></div>
+  <div data-chart="funnel"></div>
+  <div data-chart="loyalty"></div>
+</div>
+
+<div class="card">
+  <h2>Курсы</h2>
+  <p class="muted small">Когорта — ученики, записавшиеся в выбранном периоде. Доля завершивших — среди тех, кто уже закончил обучение (с сертификатом или выбыл).</p>
+  {% if courses %}
+  <div class="table-wrap compact">
+  <table>
+    <thead><tr><th>Курс</th><th>Статус</th><th class="num">Зачислений</th><th class="num">Учатся</th><th class="num">Завершили</th>
+      <th class="num">Выбыли</th><th class="num">Выручка</th><th class="num">Ср. балл</th><th class="num">В срок</th>
+      <th>Доля завершивших</th><th class="num">Сертиф.</th></tr></thead>
+    <tbody>
+    {% for c in courses %}
+      <tr><td class="wide">{{ c.title }}<div class="muted small">{{ c.discipline }}{% if c.teachers %} · {{ c.teachers }}{% endif %}</div></td>
+        <td><span class="badge {{ status_badges.get(c.status, 'grey') }}">{{ status_names.get(c.status, c.status) }}</span></td>
+        <td class="num">{{ c.enrollments }}</td><td class="num">{{ c.active }}</td><td class="num">{{ c.completed }}</td>
+        <td class="num">{{ c.dropped }}</td><td class="num nowrap">{{ c.revenue|num(0) }} ₽</td>
+        <td class="num">{{ c.avg_score|num }}</td><td class="num nowrap">{{ c.on_time_pct|pct }}</td>
+        <td>{% if c.completion_pct is not none %}<span class="meter-row"><meter class="meter-native" min="0" max="100" value="{{ c.completion_pct }}">{{ c.completion_pct|pct }}</meter> {{ c.completion_pct|pct }}</span>{% else %}—{% endif %}</td>
+        <td class="num">{{ c.certificates }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="muted">В периоде нет зачислений</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Преподаватели</h2>
+  <p class="muted small">Уроки, запланированные на выбранный период, и проверка работ по ним.</p>
+  {% if teachers %}
+  <div class="table-wrap compact">
+  <table>
+    <thead><tr><th>Преподаватель</th><th class="num">Курсов</th><th class="num">Проведено уроков</th><th class="num">Отменено</th>
+      <th class="num">Запланировано</th><th class="num">Проверено работ</th><th class="num">Ждут проверки</th>
+      <th class="num">Ср. балл</th><th class="num">В срок</th></tr></thead>
+    <tbody>
+    {% for t in teachers %}
+      <tr><td>{{ t.teacher_name }}</td><td class="num">{{ t.courses }}</td><td class="num">{{ t.lessons_completed }}</td>
+        <td class="num">{{ t.lessons_cancelled }}</td><td class="num">{{ t.lessons_planned }}</td><td class="num">{{ t.works_graded }}</td>
+        <td class="num">{% if t.works_waiting %}<span class="badge warn">{{ t.works_waiting }}</span>{% else %}0{% endif %}</td>
+        <td class="num">{{ t.avg_score|num }}</td><td class="num nowrap">{{ t.on_time_pct|pct }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="muted">В периоде нет уроков</p>{% endif %}
+</div>
+
+<div class="card no-print">
+  <h2>Выгрузка отчётов</h2>
+  <p class="muted small">CSV для Excel (UTF-8, разделитель «;») за выбранный период. Каждая выгрузка записывается в журнал аудита (действие REPORT_EXPORT).</p>
+  <div class="reports">
+    {% for name, title in reports %}
+      <div class="report"><span>{{ title }}</span>
+        <a class="btn small" href="{{ url_for('stats_export', name=name, **{'from': p_from.isoformat(), 'to': p_to.isoformat()}) }}">⬇ CSV</a></div>
+    {% endfor %}
+  </div>
+</div>
+
+<script type="application/json" id="stats-data">{{ charts|tojson }}</script>
+<script src="{{ url_for('static', filename='charts.js') }}" defer></script>
+<script src="{{ url_for('static', filename='stats.js') }}" defer></script>
+{% endblock %}

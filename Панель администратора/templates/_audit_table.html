@@ -1,0 +1,22 @@
+{# ожидает переменную audit_rows, заданную перед include #}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>№</th><th>Время</th><th>Пользователь</th><th>Действие</th><th>Объект</th><th>Было</th><th>Стало</th><th>Сеанс СУБД</th></tr></thead>
+  <tbody>
+  {% for a in audit_rows %}
+    <tr>
+      <td class="muted">{{ a.id }}</td>
+      <td class="nowrap">{{ a.changed_at|dt }}</td>
+      <td>{% if a.user_id %}<a href="{{ url_for('user_detail', user_id=a.user_id) }}">{{ a.user_name }}</a>{% else %}<span class="muted">система</span>{% endif %}</td>
+      <td><span class="badge {{ 'crit' if 'FAILED' in a.action or 'DENIED' in a.action or 'BLOCK_USER' == a.action else ('warn' if a.action in ('DECRYPT_PHONE','DECRYPT_FULL_NAME','DECRYPT_PII','ROTATE_ENCRYPTION_KEY','RESET_PASSWORD','REVOKE_ROLE','ARCHIVE_TEACHER') else 'grey') }}">{{ a.action }}</span></td>
+      <td class="nowrap">{{ a.entity_type }}{% if a.entity_id %} #{{ a.entity_id }}{% endif %}</td>
+      <td>{% if a.old_data %}<pre class="json">{{ a.old_data|pretty }}</pre>{% endif %}</td>
+      <td>{% if a.new_data %}<pre class="json">{{ a.new_data|pretty }}</pre>{% endif %}</td>
+      <td class="mono nowrap">{{ a.db_user }}{% if a.client_addr %}<br>{{ a.client_addr }}{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="muted">Записей нет</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

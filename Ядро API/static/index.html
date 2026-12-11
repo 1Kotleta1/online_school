@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru" data-surface="public">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f6f2">
+  <meta name="color-scheme" content="light">
+  <title>Вектор — онлайн-школа</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="/static/calm.css">
+  <script src="/static/charts.js" defer></script>
+  <script src="/static/covers.js" defer></script>
+  <script src="/static/app.js" defer></script>
+  <script src="/static/roles.js" defer></script>
+  <script src="/static/staff.js" defer></script>
+  <script src="/static/learning.js" defer></script>
+  <script src="/static/stats.js" defer></script>
+</head>
+<body>
+
+<header class="topnav">
+  <a class="brand" href="#/" aria-label="Вектор — главная"><span class="logo-mark" id="logo-top"></span><span>ВЕКТОР</span></a>
+  <nav class="links" id="toplinks" aria-label="Разделы сайта"></nav>
+  <div class="row" id="topactions"></div>
+</header>
+
+<div class="layout">
+  <aside class="side" id="side">
+    <a class="brand" href="#/" aria-label="Вектор — главная"><span class="logo-mark" id="logo-side"></span><span>ВЕКТОР<small id="brand-sub">Личный кабинет</small></span></a>
+    <nav class="nav" id="nav" aria-label="Личный кабинет"></nav>
+    <div class="side-foot">
+      <span class="svc"><span class="dot-live" id="svc-dot"></span><span id="svc-state">Проверка сервисов…</span></span>
+      <a href="/api/docs" target="_blank" rel="noopener">REST API · OpenAPI ↗</a>
+    </div>
+  </aside>
+  <main class="main" id="main">
+    <div class="topbar">
+      <div class="row">
+        <button class="icon-btn nav-toggle" id="nav-toggle" type="button" aria-label="Меню" aria-controls="side"></button>
+        <div class="heading" id="heading">
+          <div class="crumb" id="crumb"></div>
+          <h1 id="title">Загрузка…</h1>
+          <div class="muted" id="subtitle"></div>
+        </div>
+      </div>
+      <div class="who" id="who"></div>
+    </div>
+    <div id="view" aria-live="polite"></div>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>© 2026 «Вектор» — онлайн-школа · курсовой проект П-3-23</span>
+    <nav aria-label="Ссылки">
+      <a href="#/catalog">Каталог</a>
+      <a href="/verify" target="_blank" rel="noopener">Проверка сертификата</a>
+      <a href="/api/docs" target="_blank" rel="noopener">REST API</a>
+    </nav>
+  </div>
+</footer>
+<div id="flash" class="flash-area" role="status" aria-live="polite"></div>
+<noscript><p class="noscript">Для работы личного кабинета включите JavaScript.</p></noscript>
+</body>
+</html>

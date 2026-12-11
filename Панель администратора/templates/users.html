@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% set active_page = 'users' %}
+{% block title %}Пользователи{% endblock %}
+{% block heading %}Пользователи{% endblock %}
+{% block subheading %}Учётные записи, роли, блокировки и сброс паролей{% endblock %}
+{% block content %}
+<div class="card">
+  <form class="filters" method="get">
+    <div class="field"><label for="q">Поиск (ФИО или email)</label><input type="text" id="q" name="q" value="{{ f.q }}"></div>
+    <div class="field"><label for="role">Роль</label>
+      <select id="role" name="role"><option value="">все</option>
+        {% for code, name in ROLE_NAMES.items() %}<option value="{{ code }}" {{ 'selected' if f.role == code }}>{{ name }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label for="status">Состояние</label>
+      <select id="status" name="status">
+        <option value="">все</option>
+        <option value="active" {{ 'selected' if f.status == 'active' }}>активные</option>
+        <option value="blocked" {{ 'selected' if f.status == 'blocked' }}>отключённые</option>
+        <option value="locked" {{ 'selected' if f.status == 'locked' }}>заблокированы после подбора пароля</option>
+      </select></div>
+    <button class="btn" type="submit">Найти</button>
+    <a class="btn primary" href="{{ url_for('user_new') }}">＋ Создать пользователя</a>
+  </form>
+</div>
+<div class="card">
+  <div class="toolbar">
+    <p class="muted">🔒 Полные ФИО и телефоны хранятся в БД в зашифрованном виде (AES-256).
+      В списке показаны фамилия с инициалами и маска телефона.</p>
+    {% if revealed %}
+      <a class="btn" href="{{ url_for('users', page=pg.page, **pg.args) }}">🔒 Скрыть</a>
+    {% elif rows %}
+      <form class="inline" method="post" action="{{ url_for('users_reveal') }}"
+            data-confirm="Расшифровать ФИО и телефоны {{ rows|length }} пользователей? Каждый просмотр будет записан в журнал аудита.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% for k, v in f.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+        <input type="hidden" name="page" value="{{ pg.page }}">
+        <button class="btn" type="submit">🔓 Расшифровать ФИО и телефоны</button>
+      </form>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>ФИО</th><th>Email</th><th>Телефон</th><th>Роли</th><th>Состояние</th><th>Последний вход</th></tr></thead>
+    <tbody>
+    {% for u in rows %}
+      {% set pii = revealed.get(u.id) %}
+      <tr>
+        <td class="muted">{{ u.id }}</td>
+        <td><a href="{{ url_for('user_detail', user_id=u.id) }}">{% if pii %}<span class="secret">{{ pii.full_name }}</span>{% else %}{{ u.full_name }}{% endif %}</a></td>
+        <td>{{ u.email }}</td>
+        <td class="mono">{% if pii and pii.phone %}<span class="secret">{{ pii.phone }}</span>{% else %}{{ u.phone_masked or '—' }}{% endif %}</td>
+        <td>{% for r in u.roles %}<span class="badge">{{ ROLE_NAMES.get(r, r) }}</span>{% endfor %}</td>
+        <td>
+          {% if not u.is_active %}<span class="badge crit">отключён</span>
+          {% elif u.locked_until and u.locked_until > now %}<span class="badge warn">заблокирован до {{ u.locked_until|dt }}</span>
+          {% else %}<span class="badge ok">активен</span>{% endif %}
+          {% if u.failed_logins %}<span class="badge warn">ошибок входа: {{ u.failed_logins }}</span>{% endif %}
+        </td>
+        <td class="nowrap">{{ u.last_login_at|dt }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">Пользователи не найдены</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">Найдено: {{ pg.total }}{% if pg.pages > 1 %}, показаны {{ pg.first }}–{{ pg.first + rows|length - 1 }}{% endif %}</p>
+  {% if pg.pages > 1 %}
+  <div class="pager">
+    {% if pg.page > 1 %}<a class="btn small" href="{{ url_for('users', page=pg.page-1, **pg.args) }}">← назад</a>{% endif %}
+    <span class="muted">страница {{ pg.page }} из {{ pg.pages }}</span>
+    {% if pg.page < pg.pages %}<a class="btn small" href="{{ url_for('users', page=pg.page+1, **pg.args) }}">вперёд →</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
