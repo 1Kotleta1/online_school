@@ -17,7 +17,8 @@ jobs:
         env:
           POSTGRES_PASSWORD: test-runner-ci-only
         ports:
-          - 5432/tcp
+          # фиксированный порт: после docker restart случайный порт сменился бы
+          - 5432:5432
         options: >-
           --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d postgres"
           --health-interval 3s --health-timeout 3s --health-retries 20
@@ -25,6 +26,7 @@ jobs:
       PGHOST: 127.0.0.1
       PGUSER: postgres
       PGPASSWORD: test-runner-ci-only
+      PGPORT: "5432"
     steps:
       - uses: actions/checkout@v4
       - name: Enable PostgreSQL statistics
@@ -41,8 +43,6 @@ jobs:
       - name: Build test and deployment image
         run: docker build --tag online-school:ci .
       - name: Run all suites
-        env:
-          PGPORT: ${{ job.services.db.ports[5432] }}
         run: |
           mkdir -p results
           docker run --rm --network host --user "$(id -u):$(id -g)" \

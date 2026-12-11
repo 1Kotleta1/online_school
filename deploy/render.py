@@ -117,8 +117,8 @@ def run():
     from werkzeug.middleware.dispatcher import DispatcherMiddleware
     from waitress import serve
 
-    core = load_app("core")
-    panel = load_app("panel")
+    core = load_app("core")[0]
+    panel = load_app("panel")[0]
     application = DispatcherMiddleware(core, {"/panel": panel})
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     print(f"Стенд запущен: http://0.0.0.0:{port}/ (кабинет), /panel/ (панель администратора)", flush=True)
